@@ -17,9 +17,9 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&display=swap">
 <style>
 /* Layout: één telefoonkolom (max 440px), bovenbalk + inhoud + onderbalk, donker eerst met groen accent. */
-:root{--merk:#ff494e;--opmerk:#2a0507;--blauwmerk:#3d93f0;--bg:#121212;--kaart:#1e1e1f;--kop:#2a2a2b;--lijn:#2c2c2e;--tekst:#f4f4f4;--zacht:#9a9aa0;--groen:#3fd45f;--opgroen:#06210d;--oranje:#f59b3b;--blauw:#2f8cff;--rood:#ff6b61;--rood-bg:#3b1f1d;--kip:#f2b631;color-scheme:dark}
-@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--blauwmerk:#0e6fc9;--bg:#f3f3f1;--kaart:#ffffff;--kop:#ebebe8;--lijn:#e2e2de;--tekst:#141414;--zacht:#6b6b70;--groen:#1ea84a;--opgroen:#ffffff;--oranje:#e8870f;--blauw:#1f74e0;--rood:#d4372d;--rood-bg:#fbe4e1;--kip:#d99a14;color-scheme:light}}
-:root[data-theme="light"]{--blauwmerk:#0e6fc9;--bg:#f3f3f1;--kaart:#ffffff;--kop:#ebebe8;--lijn:#e2e2de;--tekst:#141414;--zacht:#6b6b70;--groen:#1ea84a;--opgroen:#ffffff;--oranje:#e8870f;--blauw:#1f74e0;--rood:#d4372d;--rood-bg:#fbe4e1;--kip:#d99a14;color-scheme:light}
+:root{--merk:#4a1e29;--opmerk:#ffe8e9;--merkknop:rgba(255,232,233,.16);--merkknoptekst:#fff;--kiprood:#ff6b70;--blauwmerk:#3d93f0;--bg:#121212;--kaart:#1e1e1f;--kop:#2a2a2b;--lijn:#2c2c2e;--tekst:#f4f4f4;--zacht:#9a9aa0;--groen:#3fd45f;--opgroen:#06210d;--oranje:#f59b3b;--blauw:#2f8cff;--rood:#ff6b61;--rood-bg:#3b1f1d;--kip:#f2b631;color-scheme:dark}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--merk:#f8dedd;--opmerk:#4a1420;--merkknop:#4a1420;--merkknoptekst:#fff;--kiprood:#d9353b;--blauwmerk:#0e6fc9;--bg:#f3f3f1;--kaart:#ffffff;--kop:#ebebe8;--lijn:#e2e2de;--tekst:#141414;--zacht:#6b6b70;--groen:#1ea84a;--opgroen:#ffffff;--oranje:#e8870f;--blauw:#1f74e0;--rood:#d4372d;--rood-bg:#fbe4e1;--kip:#d99a14;color-scheme:light}}
+:root[data-theme="light"]{--merk:#f8dedd;--opmerk:#4a1420;--merkknop:#4a1420;--merkknoptekst:#fff;--kiprood:#d9353b;--blauwmerk:#0e6fc9;--bg:#f3f3f1;--kaart:#ffffff;--kop:#ebebe8;--lijn:#e2e2de;--tekst:#141414;--zacht:#6b6b70;--groen:#1ea84a;--opgroen:#ffffff;--oranje:#e8870f;--blauw:#1f74e0;--rood:#d4372d;--rood-bg:#fbe4e1;--kip:#d99a14;color-scheme:light}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--tekst);font-family:Figtree,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px}
 *{box-sizing:border-box}
@@ -146,7 +146,7 @@ form.act .rij{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .w{grid-template-columns:44px minmax(0,1fr) auto 40px}
 .dt{text-align:center;line-height:1}.dt b{display:block;font-size:20px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 .dt small{display:block;font-size:11px;font-weight:700;color:var(--zacht);margin-top:3px}
-.dt.nu b{color:var(--merk)}
+.dt.nu b{color:var(--kiprood)}
 .w.cx .n,.w.cx .dt b{color:var(--zacht)}.w.cx .n{text-decoration:line-through;text-decoration-thickness:1px}.w.cx .n small{text-decoration:none;display:block}
 .mid.mis{font-size:12px;font-weight:600}
 /* Eerstvolgende: de kipposter */
@@ -159,8 +159,8 @@ form.act .rij{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .poster .av{box-shadow:0 0 0 2px var(--merk)}
 .poster .wie{font-size:14px;font-weight:700;margin-left:4px}
 .poster .tag{margin-top:12px}
-.poster .knop{background:var(--opmerk);color:#fff;margin-top:16px}
-.poster img{position:absolute;right:-18px;top:-14px;width:120px;height:120px;border-radius:50%;opacity:.16;mix-blend-mode:multiply;pointer-events:none}
+.poster .knop{background:var(--merkknop);color:var(--merkknoptekst);margin-top:16px}
+.poster img{position:absolute;right:-18px;top:-14px;width:120px;height:120px;border-radius:50%;opacity:.14;pointer-events:none}
 .kiesrij{display:flex;align-items:center;gap:10px;margin:0 4px 10px;font-weight:700;color:var(--zacht);font-size:14px}
 .kiesrij select{font:inherit;font-weight:800;color:var(--tekst);background:var(--kaart);border:1px solid var(--lijn);border-radius:999px;padding:8px 30px 8px 14px;appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--zacht) 50%),linear-gradient(135deg,var(--zacht) 50%,transparent 50%);background-position:calc(100% - 16px) 52%,calc(100% - 11px) 52%;background-size:5px 5px;background-repeat:no-repeat}
 .kiesrij select:focus-visible{outline:2px solid var(--blauwmerk);outline-offset:2px}
@@ -994,7 +994,7 @@ $("#kip").onclick = e => {
 document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - laatsteLaad > 60000) laden(); });
 
 // Automatisch vernieuwen bij een nieuwe versie (BUILD ophogen bij elke update)
-const BUILD = "2026-12-07t3";
+const BUILD = "2026-12-07t4";
 (async () => {
   try {
     const r = await fetch("nieuw.html?nocache=" + Date.now(), { cache: "no-store" });
