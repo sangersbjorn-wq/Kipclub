@@ -139,7 +139,8 @@ form.act .rij{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 
 /* ---- Testversie dec 2026 ---- */
 /* Leden: eigen kleur per persoon */
-.av{width:30px;height:30px;border-radius:50%;display:inline-grid;place-items:center;font-weight:800;font-size:13px;color:#141414;background:var(--kop);flex:none}
+.av{width:34px;height:34px;border-radius:50%;display:inline-grid;place-items:center;font-weight:800;font-size:13px;color:#141414;background:var(--kop);flex:none;overflow:hidden}
+.av img{width:100%;height:100%;display:block}
 .p .f{color:#141414}.p.af .f{background:var(--kop)!important;color:var(--zacht)}
 .naam{display:inline-flex;align-items:center;gap:8px}.naam i{width:8px;height:8px;border-radius:50%;flex:none}
 /* Lijst: datum links */
@@ -220,7 +221,11 @@ const GELUIDEN = [
 const SPREUKEN = ["Kok kok kok.", "Wie kookt er dinsdag?", "Kokkerokoo!", "Wie het eerst kraait, mag afwassen.", "Ik ben er klaar voor: 19:00.", "Eitje.", "Hmm, ruikt naar knoflook.", "Geen kip, geen club.", "Te weinig zout, zegt Ger.", "Pas op, heet.", "Nog een toetje?", "Goed gekookt, chef.", "Pluk de dag, pluk de kip.", "Dinsdag is kipdag.", "Wie geeft het eerste cijfer?", "Ik wil ook een bordje.", "Kip-kip-hoera."];
 const KLEUR = { Arie: "#e9b23a", Ger: "#4aa3ff", Sjon: "#a98bf5", Jochem: "#35bfa8", Wop: "#f2875a" };
 const kleurVan = p => KLEUR[p] || "#9a9aa0";
-function avatar(p) { const a = el("span", "av", p[0]); a.style.background = kleurVan(p); a.title = p; return a; }
+function avatar(p) {
+  const a = el("span", "av", p[0]); a.style.background = kleurVan(p); a.title = p;
+  if (KLEUR[p]) { const i = new Image(); i.alt = p; i.onload = () => { a.textContent = ""; a.append(i); }; i.src = "avatars/" + encodeURIComponent(p) + ".svg"; }
+  return a;
+}
 function naamEl(p) { const s = el("span", "naam"); const i = el("i"); i.style.background = kleurVan(p); s.append(i, document.createTextNode(p)); return s; }
 const ZONES = [["var(--groen)", "Chicken Champions League"], ["var(--kip)", "Play-off Chicken Champions League"], ["var(--rood)", "Degradatie"]];
 
@@ -1056,7 +1061,7 @@ $("#kip").onclick = e => {
 document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - laatsteLaad > 60000) laden(); });
 
 // Automatisch vernieuwen bij een nieuwe versie (BUILD ophogen bij elke update)
-const BUILD = "2026-12-07c";
+const BUILD = "2026-12-07d";
 (async () => {
   try {
     const r = await fetch("index.html?nocache=" + Date.now(), { cache: "no-store" });
