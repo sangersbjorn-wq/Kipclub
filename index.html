@@ -222,7 +222,7 @@ const GELUIDEN = [
   ["Pan Bami", "sounds/pan-bami.mp3"]
 ];
 const SPREUKEN = ["Kok kok kok.", "Wie kookt er dinsdag?", "Kokkerokoo!", "Wie het eerst kraait, mag afwassen.", "Ik ben er klaar voor: 19:00.", "Eitje.", "Hmm, ruikt naar knoflook.", "Geen kip, geen club.", "Te weinig zout, zegt Ger.", "Pas op, heet.", "Nog een toetje?", "Goed gekookt, chef.", "Pluk de dag, pluk de kip.", "Dinsdag is kipdag.", "Wie geeft het eerste cijfer?", "Ik wil ook een bordje.", "Kip-kip-hoera."];
-const KLEUR = { Arie: "#e9b23a", Ger: "#4aa3ff", Sjon: "#a98bf5", Jochem: "#35bfa8", Wop: "#f2875a" };
+const KLEUR = { Arie: "#ef5a5a", Ger: "#e9b23a", Sjon: "#3fbf6a", Jochem: "#4aa3ff", Wop: "#a98bf5" };
 const kleurVan = p => KLEUR[p] || "#9a9aa0";
 function avatar(p) {
   const a = el("span", "av", p[0]); a.style.background = kleurVan(p); a.title = p;
@@ -1065,7 +1065,7 @@ $("#kip").onclick = e => {
 document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - laatsteLaad > 60000) laden(); });
 
 // Automatisch vernieuwen bij een nieuwe versie (BUILD ophogen bij elke update)
-const BUILD = "2026-12-07f";
+const BUILD = "2026-12-07g";
 (async () => {
   try {
     const r = await fetch("index.html?nocache=" + Date.now(), { cache: "no-store" });
