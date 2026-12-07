@@ -171,6 +171,7 @@ form.act .rij{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .codevervang{padding:14px;border-top:1px solid var(--lijn);font-weight:700}.codevervang small{display:block;color:var(--zacht);font-weight:500;font-size:12px;margin-top:2px}
 .codevervang .inline{margin-top:10px}.codevervang select{font:inherit;font-weight:700;color:var(--tekst);background:var(--kaart);border:1px solid var(--lijn);border-radius:12px;padding:0 10px}
 .codevervang .inline input{width:100%}
+.cancelkeuze{padding:4px 0 6px}.cancelkeuze .uitleg{padding:8px 14px 0}
 [hidden]{display:none!important}
 a.knop,a.rijkaart{text-decoration:none}
 .tag.goud{background:linear-gradient(135deg,#f7d56a,#c99a1c);color:#1a1300}
@@ -675,7 +676,7 @@ function viewDetail() {
     const b = el("button", "knop l", "Zet in agenda"); b.onclick = () => downloadIcs(e); m.append(b);
   }
 }
-let menuSort = "cijfer", verlengBevestig = false, wisBevestig = "";
+let menuSort = "cijfer", verlengBevestig = false, wisBevestig = "", cancelKeuze = "";
 // Beheer van één avond (alleen Sjon): kok en aanwezigen aanpassen
 let beheerLijst = null;
 function beheerAvond(e) {
@@ -688,12 +689,22 @@ function beheerAvond(e) {
     const b = el("button", null, p === "Afgelast" ? "Cancel" : p); b.setAttribute("aria-pressed", String(huidig === p));
     b.onclick = async () => {
       if (p === huidig) return;
+      if (p === "Afgelast" && isKok(e) && !isPast(e)) { cancelKeuze = cancelKeuze === k ? "" : k; render(); return; }
       const j = await stuur({ actie: "beheer_kok", datum: k, kok: p }, b);
       if (j) { toast(p === "Afgelast" ? "Avond op Cancel gezet" : p === "Extern" ? "Avond op Extern gezet" : p + " kookt nu"); detail = null; await laden(); }
     };
     kk.append(b);
   });
   g.append(kk);
+  if (cancelKeuze === k) {
+    const v = el("div", "cancelkeuze");
+    v.append(el("div", "uitleg", "Schuiven de kookbeurten een week op? Dan kookt " + e.loc + " de volgende kookavond, en iedereen daarna ook een week later. Externe en afgelaste avonden blijven staan."));
+    const op = el("button", "knop", "Cancel en kookbeurten opschuiven");
+    op.onclick = async () => { const j = await stuur({ actie: "schuif", datum: k }, op); if (j) { cancelKeuze = ""; detail = null; toast("Gecanceld, de kookbeurten zijn een week opgeschoven"); await laden(); } };
+    const alleen = el("button", "knop l", "Alleen deze avond cancelen");
+    alleen.onclick = async () => { const j = await stuur({ actie: "beheer_kok", datum: k, kok: "Afgelast" }, alleen); if (j) { cancelKeuze = ""; detail = null; toast("Avond op Cancel gezet"); await laden(); } };
+    v.append(op, alleen); g.append(v);
+  }
   g.append(el("div", "bl", "Wie is erbij"));
   if (!beheerLijst || beheerLijst.k !== k) beheerLijst = { k, l: e.aanw.slice() };
   const ak = el("div", "namen");
@@ -973,7 +984,7 @@ function viewMeer() {
     const g = el("div", "groep"); g.append(el("div", "gk", "Beheer (alleen Sjon)"));
     const sc = el("div", "schakel"); const t = el("div"); t.innerHTML = "Soundboard<small>Staat voor iedereen aan of uit</small>";
     const sw = el("button", "sw"); sw.setAttribute("aria-pressed", String(SOUND_AAN)); sw.setAttribute("aria-label", "Soundboard aan of uit"); sw.onclick = () => zetSoundboard(!SOUND_AAN, sw); sc.append(t, sw); g.append(sc);
-    const s2 = el("div", "schakel"); const t2 = el("div"); t2.innerHTML = "Agenda een week opschuiven<small>De eerstvolgende avond wordt Cancel, de rest schuift op</small>"; s2.append(t2);
+    const s2 = el("div", "schakel"); const t2 = el("div"); t2.innerHTML = "Agenda een week opschuiven<small>De eerstvolgende avond wordt Cancel, de kookbeurten schuiven een week op. Voor een andere avond: open die avond en kies Cancel bij Beheer.</small>"; s2.append(t2);
     const kb = el("button", null, schuifBevestig ? "Zeker weten?" : "Opschuiven");
     kb.style.cssText = "background:var(--kop);border-radius:12px;padding:10px 14px;font-weight:800;color:" + (schuifBevestig ? "var(--rood)" : "inherit");
     kb.onclick = () => { if (!schuifBevestig) { schuifBevestig = true; render(); return; } schuifBevestig = false; schuifAgenda(); };
@@ -1045,7 +1056,7 @@ $("#kip").onclick = e => {
 document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - laatsteLaad > 60000) laden(); });
 
 // Automatisch vernieuwen bij een nieuwe versie (BUILD ophogen bij elke update)
-const BUILD = "2026-12-07b";
+const BUILD = "2026-12-07c";
 (async () => {
   try {
     const r = await fetch("index.html?nocache=" + Date.now(), { cache: "no-store" });
