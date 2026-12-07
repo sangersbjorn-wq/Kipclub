@@ -165,6 +165,9 @@ form.act .rij{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .kiesrij select{font:inherit;font-weight:800;color:var(--tekst);background:var(--kaart);border:1px solid var(--lijn);border-radius:999px;padding:8px 30px 8px 14px;appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--zacht) 50%),linear-gradient(135deg,var(--zacht) 50%,transparent 50%);background-position:calc(100% - 16px) 52%,calc(100% - 11px) 52%;background-size:5px 5px;background-repeat:no-repeat}
 .kiesrij select:focus-visible{outline:2px solid var(--blauwmerk);outline-offset:2px}
 .knop{background:var(--blauwmerk);color:#fff}
+.beheer{margin-top:16px}.beheer .bl{font-size:13px;font-weight:700;color:var(--zacht);padding:12px 14px 0}
+.beheer .namen{margin:8px 14px 4px}.beheer .knop{width:calc(100% - 28px);margin:10px 14px 0}
+.namen button[aria-pressed="true"]{background:var(--blauwmerk);color:#fff}
 [hidden]{display:none!important}
 a.knop,a.rijkaart{text-decoration:none}
 .tag.goud{background:linear-gradient(135deg,#f7d56a,#c99a1c);color:#1a1300}
@@ -312,10 +315,10 @@ function zetThema(t) {
 zetThema(THEMA);
 
 // ---- Toestand ----
-let IK = "", CODE = "", CAL = "";
+let IK = "", CODE = "", CAL = "", THUIS = "";
 try {
   const o = JSON.parse(localStorage.getItem("kipclub_login") || "null");
-  if (o && o.ik && o.code && o.exp > Date.now()) { IK = o.ik; CODE = o.code; CAL = o.cal || ""; }
+  if (o && o.ik && o.code && o.exp > Date.now()) { IK = o.ik; CODE = o.code; CAL = o.cal || ""; THUIS = o.thuis || ""; }
 } catch (e) {}
 let DATA = [], ACT = [], GERECHTEN = [], STEMMEN = [], PERS = PERSONEN.slice(), SOUND_AAN = true, KAN_WIJZIGEN = false, laatsteLaad = 0, laadFout = "", geladen = false;
 let tab = "ed", sub = "komend", arch = "alles", stand = "kort", seizoen = HUIDIG, detail = null, scherm = null, kies = null, schuifBevestig = false, komendAantal = KOMEND_START;
@@ -398,8 +401,8 @@ async function inloggen(naam, code, knop) {
     const res = await fetch(SCRIPT_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ actie: "login", naam, code }) });
     const j = await res.json();
     if (!j.ok) throw new Error(j.fout || "onbekende fout");
-    IK = naam; CODE = code; CAL = j.cal || ""; kies = null; scherm = null;
-    try { localStorage.setItem("kipclub_login", JSON.stringify({ ik: naam, code, cal: CAL, exp: Date.now() + 30 * 864e5 })); } catch (e) {}
+    IK = naam; CODE = code; CAL = j.cal || ""; THUIS = j.thuis || ""; kies = null; scherm = null;
+    try { localStorage.setItem("kipclub_login", JSON.stringify({ ik: naam, code, cal: CAL, thuis: THUIS, exp: Date.now() + 30 * 864e5 })); } catch (e) {}
     toast("Welkom " + naam); render();
   } catch (e) {
     knop.disabled = false; knop.textContent = "Inloggen";
@@ -407,7 +410,7 @@ async function inloggen(naam, code, knop) {
   }
 }
 function uitloggen() {
-  IK = ""; CODE = ""; CAL = ""; scherm = null;
+  IK = ""; CODE = ""; CAL = ""; THUIS = ""; scherm = null;
   try { localStorage.removeItem("kipclub_login"); } catch (e) {}
   toast("Uitgelogd"); render();
 }
@@ -618,7 +621,7 @@ function viewDetail() {
   if (isJub(e)) { const j = el("div", jubKlasse(e), jubTekst(e)); j.style.marginBottom = "10px"; m.append(j); }
   actsOp(e).forEach(a => m.append(el("div", "meta", "Ook die avond: " + a.x + (a.t ? " · " + a.t : ""))));
   if (e.opm && !(e.act && e.act.toLowerCase() === "ja")) m.append(el("div", "meta", e.opm));
-  if (isCancel(e)) { m.append(el("div", "meta", "Deze avond gaat niet door.")); return; }
+  if (isCancel(e)) { m.append(el("div", "meta", "Deze avond gaat niet door.")); if (KAN_WIJZIGEN && IK === "Sjon") m.append(beheerAvond(e)); return; }
   const g = gerechtVan(k), st = stemmenVan(e), gm = gemEd(e);
   if (g) {
     m.append(el("div", "titel", g.tekst));
@@ -663,12 +666,50 @@ function viewDetail() {
       else if (!IK) { const kn = el("button", "knop l", "Inloggen om te stemmen"); kn.onclick = () => { scherm = "login"; render(); }; m.append(kn); }
     }
   }
+  if (KAN_WIJZIGEN && IK === "Sjon") m.append(beheerAvond(e));
   if (!isPast(e) && !isExtern(e)) {
     const a = el("a", "knop l", "Deel in de groepsapp"); a.href = deelUrl(e); a.target = "_blank"; a.rel = "noopener"; m.append(a);
     const b = el("button", "knop l", "Zet in agenda"); b.onclick = () => downloadIcs(e); m.append(b);
   }
 }
 let menuSort = "cijfer";
+// Beheer van één avond (alleen Sjon): kok en aanwezigen aanpassen
+let beheerLijst = null;
+function beheerAvond(e) {
+  const g = el("div", "groep beheer"); g.append(el("div", "gk", "Beheer"));
+  const k = iso(e.d);
+  g.append(el("div", "bl", "Wie kookt"));
+  const kk = el("div", "namen");
+  const huidig = isCancel(e) ? "Afgelast" : isExtern(e) ? "Extern" : e.loc;
+  PERSONEN.concat(["Afgelast", "Extern"]).forEach(p => {
+    const b = el("button", null, p === "Afgelast" ? "Cancel" : p); b.setAttribute("aria-pressed", String(huidig === p));
+    b.onclick = async () => {
+      if (p === huidig) return;
+      const j = await stuur({ actie: "beheer_kok", datum: k, kok: p }, b);
+      if (j) { toast(p === "Afgelast" ? "Avond op Cancel gezet" : p === "Extern" ? "Avond op Extern gezet" : p + " kookt nu"); detail = null; await laden(); }
+    };
+    kk.append(b);
+  });
+  g.append(kk);
+  g.append(el("div", "bl", "Wie is erbij"));
+  if (!beheerLijst || beheerLijst.k !== k) beheerLijst = { k, l: e.aanw.slice() };
+  const ak = el("div", "namen");
+  PERSONEN.forEach(p => {
+    const b = el("button", null, p); b.setAttribute("aria-pressed", String(beheerLijst.l.includes(p)));
+    b.onclick = () => { const l = beheerLijst.l; const i = l.indexOf(p); if (i >= 0) l.splice(i, 1); else l.push(p); render(); };
+    ak.append(b);
+  });
+  g.append(ak);
+  const zelfde = beheerLijst.l.slice().sort().join() === e.aanw.slice().sort().join();
+  const ok = el("button", "knop", "Aanwezigen opslaan"); ok.disabled = zelfde; if (zelfde) ok.style.opacity = ".4";
+  ok.onclick = async () => {
+    const j = await stuur({ actie: "beheer_aanwezig", datum: k, lijst: beheerLijst.l }, ok);
+    if (j) { toast("Aanwezigen opgeslagen"); beheerLijst = null; detail = null; await laden(); }
+  };
+  g.append(ok);
+  g.append(el("div", "uitleg", "Werkt ook binnen een week en voor avonden die al geweest zijn. Elke wijziging komt in het tabblad Backup beheer."));
+  return g;
+}
 function viewMenu() {
   const m = $("#main");
   const seg = el("div", "seg");
@@ -885,6 +926,21 @@ function viewMeer() {
     GELUIDEN.forEach(([n, u]) => { const x = el("button", null, n); x.style.background = "var(--kop)"; x.onclick = () => speel(u); b.append(x); });
     g.append(b); m.append(g);
   }
+  if (KAN_WIJZIGEN && IK === "Sjon") {
+    const g = el("div", "groep"); g.append(el("div", "gk", "Thuis-agenda"));
+    if (THUIS) {
+      const link = SCRIPT_URL + "?thuis=" + THUIS;
+      g.append(el("div", "uitleg", "Alleen de avonden waarop jij kookt, als \"Kipclub thuis\" van 19:00 tot 22:00. Handig voor je huisgenoten. Wie deze link heeft, ziet verder niets van de club."));
+      const l = el("div", "link"); const inp = el("input"); inp.readOnly = true; inp.value = link; inp.setAttribute("aria-label", "Thuis-agenda-link"); inp.onfocus = () => inp.select();
+      const kb = el("button", null, "Kopieer"); kb.onclick = async () => { try { await navigator.clipboard.writeText(link); toast("Link gekopieerd"); } catch (e) { inp.select(); toast("Selecteer de link en kopieer hem"); } };
+      l.append(inp, kb); g.append(l);
+      const u = el("div", "uitleg"); u.innerHTML = "Op de iPhone:<ol><li>Tik op Kopieer en stuur de link door</li><li>Instellingen, Agenda, Accounts, Account toevoegen, Overig, Agenda-abonnement toevoegen</li><li>Plak de link bij Server en tik op Volgende</li></ol>"; g.append(u);
+    } else {
+      g.append(el("div", "uitleg", "Log één keer opnieuw in om de link te zien."));
+      const b = el("button", "knop l", "Opnieuw inloggen"); b.style.margin = "0 14px 14px"; b.style.width = "calc(100% - 28px)"; b.onclick = () => { scherm = "login"; render(); }; g.append(b);
+    }
+    m.append(g);
+  }
   if (KAN_WIJZIGEN && IK && CAL) {
     const link = SCRIPT_URL + "?cal=" + CAL;
     const g = el("div", "groep"); g.append(el("div", "gk", "Agenda-link"));
@@ -938,7 +994,7 @@ $("#kip").onclick = e => {
 document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - laatsteLaad > 60000) laden(); });
 
 // Automatisch vernieuwen bij een nieuwe versie (BUILD ophogen bij elke update)
-const BUILD = "2026-12-07t2";
+const BUILD = "2026-12-07t3";
 (async () => {
   try {
     const r = await fetch("nieuw.html?nocache=" + Date.now(), { cache: "no-store" });
