@@ -147,8 +147,8 @@ form.act .rij{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .dt{text-align:center;line-height:1}.dt b{display:block;font-size:20px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 .dt small{display:block;font-size:11px;font-weight:700;color:var(--zacht);margin-top:3px}
 .dt.nu b{color:var(--merk)}
-.w.cx .n,.w.cx .dt b{color:var(--zacht)}.w.cx .n{text-decoration:line-through;text-decoration-thickness:1px}
-.mid.mis{color:var(--rood);font-weight:600}
+.w.cx .n,.w.cx .dt b{color:var(--zacht)}.w.cx .n{text-decoration:line-through;text-decoration-thickness:1px}.w.cx .n small{text-decoration:none;display:block}
+.mid.mis{font-size:12px;font-weight:600}
 /* Eerstvolgende: de kipposter */
 .poster{background:var(--merk);color:var(--opmerk);border-radius:24px;padding:20px 20px 16px;margin-bottom:12px;position:relative;overflow:hidden}
 .poster .lab{font-size:13px;font-weight:700;opacity:.75}
@@ -938,7 +938,7 @@ $("#kip").onclick = e => {
 document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - laatsteLaad > 60000) laden(); });
 
 // Automatisch vernieuwen bij een nieuwe versie (BUILD ophogen bij elke update)
-const BUILD = "2026-11-09j";
+const BUILD = "2026-12-07t2";
 (async () => {
   try {
     const r = await fetch("nieuw.html?nocache=" + Date.now(), { cache: "no-store" });
