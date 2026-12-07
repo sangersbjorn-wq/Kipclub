@@ -161,7 +161,7 @@ form.act .rij{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .poster .wie{font-size:14px;font-weight:700;margin-left:4px}
 .poster .tag{margin-top:12px}
 .poster .knop{background:var(--merkknop);color:var(--merkknoptekst);margin-top:16px}
-.poster img{position:absolute;right:-18px;top:-14px;width:120px;height:120px;border-radius:50%;opacity:.14;pointer-events:none}
+.poster>img{position:absolute;right:-18px;top:-14px;width:120px;height:120px;border-radius:50%;opacity:.14;pointer-events:none}
 .kiesrij{display:flex;align-items:center;gap:10px;margin:0 4px 10px;font-weight:700;color:var(--zacht);font-size:14px}
 .kiesrij select{font:inherit;font-weight:800;color:var(--tekst);background:var(--kaart);border:1px solid var(--lijn);border-radius:999px;padding:8px 30px 8px 14px;appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--zacht) 50%),linear-gradient(135deg,var(--zacht) 50%,transparent 50%);background-position:calc(100% - 16px) 52%,calc(100% - 11px) 52%;background-size:5px 5px;background-repeat:no-repeat}
 .kiesrij select:focus-visible{outline:2px solid var(--blauwmerk);outline-offset:2px}
@@ -1061,7 +1061,7 @@ $("#kip").onclick = e => {
 document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - laatsteLaad > 60000) laden(); });
 
 // Automatisch vernieuwen bij een nieuwe versie (BUILD ophogen bij elke update)
-const BUILD = "2026-12-07d";
+const BUILD = "2026-12-07e";
 (async () => {
   try {
     const r = await fetch("index.html?nocache=" + Date.now(), { cache: "no-store" });
