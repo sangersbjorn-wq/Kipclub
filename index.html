@@ -168,6 +168,9 @@ form.act .rij{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .beheer{margin-top:16px}.beheer .bl{font-size:13px;font-weight:700;color:var(--zacht);padding:12px 14px 0}
 .beheer .namen{margin:8px 14px 4px}.beheer .knop{width:calc(100% - 28px);margin:10px 14px 0}
 .namen button[aria-pressed="true"]{background:var(--blauwmerk);color:#fff}
+.codevervang{padding:14px;border-top:1px solid var(--lijn);font-weight:700}.codevervang small{display:block;color:var(--zacht);font-weight:500;font-size:12px;margin-top:2px}
+.codevervang .inline{margin-top:10px}.codevervang select{font:inherit;font-weight:700;color:var(--tekst);background:var(--kaart);border:1px solid var(--lijn);border-radius:12px;padding:0 10px}
+.codevervang .inline input{width:100%}
 [hidden]{display:none!important}
 a.knop,a.rijkaart{text-decoration:none}
 .tag.goud{background:linear-gradient(135deg,#f7d56a,#c99a1c);color:#1a1300}
@@ -672,7 +675,7 @@ function viewDetail() {
     const b = el("button", "knop l", "Zet in agenda"); b.onclick = () => downloadIcs(e); m.append(b);
   }
 }
-let menuSort = "cijfer";
+let menuSort = "cijfer", verlengBevestig = false, wisBevestig = "";
 // Beheer van één avond (alleen Sjon): kok en aanwezigen aanpassen
 let beheerLijst = null;
 function beheerAvond(e) {
@@ -707,6 +710,22 @@ function beheerAvond(e) {
     if (j) { toast("Aanwezigen opgeslagen"); beheerLijst = null; detail = null; await laden(); }
   };
   g.append(ok);
+  const ger = gerechtVan(k), st = stemmenVan(e);
+  if (ger || Object.keys(st).length) {
+    g.append(el("div", "bl", "Gerecht en cijfers"));
+    const wis = (sleutel, tekst, body, klaar) => {
+      const r = el("div", "regel"); r.append(el("span", null, tekst));
+      const b = el("button", "del", wisBevestig === sleutel ? "Zeker?" : "Verwijder");
+      b.onclick = async () => {
+        if (wisBevestig !== sleutel) { wisBevestig = sleutel; render(); return; }
+        wisBevestig = "";
+        const j = await stuur(body, b); if (j) { klaar(j); render(); }
+      };
+      r.append(b); g.append(r);
+    };
+    if (ger) wis("g" + k, ger.tekst, { actie: "beheer_gerecht_weg", datum: k }, j => { GERECHTEN = leesGerechten(j.gerechten); toast("Gerecht verwijderd"); });
+    Object.keys(st).forEach(p => wis("s" + k + p, "Cijfer van " + p + ": " + st[p], { actie: "beheer_stem_weg", datum: k, lid: p }, j => { STEMMEN = leesStemmen(j.stemmen); toast("Cijfer van " + p + " verwijderd"); }));
+  }
   g.append(el("div", "uitleg", "Werkt ook binnen een week en voor avonden die al geweest zijn. Elke wijziging komt in het tabblad Backup beheer."));
   return g;
 }
@@ -754,7 +773,7 @@ function viewAct() {
   acts.forEach(a => {
     const r = el("div", "rijkaart"); const n = el("div", "n", a.tekst);
     n.append(el("small", null, a.d.getDate() + " " + MNDL[a.d.getMonth()] + (a.tijd ? " · " + a.tijd : "") + (a.door ? " · door " + a.door : ""))); r.append(n);
-    if (a.eigen && KAN_WIJZIGEN && IK) { const x = el("button", "del", "Verwijder"); x.onclick = () => verwijderAct(a.ref, x); r.append(x); }
+    if (a.eigen && KAN_WIJZIGEN && IK && (!a.door || a.door === IK || IK === "Sjon")) { const x = el("button", "del", "Verwijder"); x.onclick = () => verwijderAct(a.ref, x); r.append(x); }
     g.append(r);
   });
   if (!acts.length) g.append(el("div", "uitleg", "Er staan nog geen activiteiten gepland."));
@@ -958,7 +977,39 @@ function viewMeer() {
     const kb = el("button", null, schuifBevestig ? "Zeker weten?" : "Opschuiven");
     kb.style.cssText = "background:var(--kop);border-radius:12px;padding:10px 14px;font-weight:800;color:" + (schuifBevestig ? "var(--rood)" : "inherit");
     kb.onclick = () => { if (!schuifBevestig) { schuifBevestig = true; render(); return; } schuifBevestig = false; schuifAgenda(); };
-    s2.append(kb); g.append(s2); m.append(g);
+    s2.append(kb); g.append(s2);
+    // Planning verlengen
+    const eind = DATA.length ? DATA[DATA.length - 1].d : null;
+    const s3 = el("div", "schakel"); const t3 = el("div"); t3.innerHTML = "Planning verlengen<small></small>";
+    t3.querySelector("small").textContent = (eind ? "Loopt nu tot " + langD(eind) + " " + eind.getFullYear() + ". " : "") + "Voegt 8 dinsdagen toe in de vaste beurtvolgorde.";
+    const vb = el("button", null, verlengBevestig ? "Zeker weten?" : "+8 weken");
+    vb.style.cssText = "background:var(--kop);border-radius:12px;padding:10px 14px;font-weight:800;white-space:nowrap;color:" + (verlengBevestig ? "var(--rood)" : "inherit");
+    vb.onclick = async () => {
+      if (!verlengBevestig) { verlengBevestig = true; render(); return; }
+      verlengBevestig = false;
+      const j = await stuur({ actie: "beheer_verleng", weken: 8 }, vb);
+      if (j) { toast("Planning verlengd met 8 weken"); await laden(); }
+    };
+    s3.append(t3, vb); g.append(s3);
+    // Code vervangen
+    const s4 = el("form", "codevervang"); s4.innerHTML = '<div>Code vervangen<small>Voor als iemand zijn code kwijt is of hij is uitgelekt</small></div>';
+    const rij = el("div", "inline");
+    const sel = el("select"); sel.setAttribute("aria-label", "Lid"); PERSONEN.forEach(p => { const o = el("option", null, p); o.value = p; sel.append(o); });
+    const inp = el("input"); inp.type = "text"; inp.inputMode = "numeric"; inp.maxLength = 4; inp.placeholder = "Nieuwe code"; inp.setAttribute("aria-label", "Nieuwe code"); inp.autocomplete = "off";
+    const ob = el("button", null, "Opslaan"); ob.type = "submit";
+    rij.append(sel, inp, ob); s4.append(rij);
+    s4.onsubmit = async ev => {
+      ev.preventDefault();
+      if (!/^\d{4}$/.test(inp.value.trim())) return toast("Een code bestaat uit 4 cijfers");
+      const j = await stuur({ actie: "beheer_code", lid: sel.value, nieuw: inp.value.trim() }, ob);
+      if (j) {
+        toast("Code van " + sel.value + " vervangen");
+        if (sel.value === IK) { CODE = inp.value.trim(); try { const o = JSON.parse(localStorage.getItem("kipclub_login") || "null"); if (o) { o.code = CODE; localStorage.setItem("kipclub_login", JSON.stringify(o)); } } catch (e) {} }
+        inp.value = "";
+      }
+    };
+    g.append(s4);
+    m.append(g);
   }
   const w = el("div", "groep"); w.append(el("div", "gk", "Weergave"));
   const sg = el("div", "seg"); sg.style.margin = "12px";
@@ -994,7 +1045,7 @@ $("#kip").onclick = e => {
 document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - laatsteLaad > 60000) laden(); });
 
 // Automatisch vernieuwen bij een nieuwe versie (BUILD ophogen bij elke update)
-const BUILD = "2026-12-07a";
+const BUILD = "2026-12-07b";
 (async () => {
   try {
     const r = await fetch("index.html?nocache=" + Date.now(), { cache: "no-store" });
