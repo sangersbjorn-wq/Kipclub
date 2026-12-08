@@ -64,7 +64,7 @@ nav.onder button[aria-current="page"]{color:var(--blauwmerk)}
 .gasten{display:grid;grid-template-columns:repeat(3,1fr);gap:20px 0;padding:22px 0 10px}
 .p{text-align:center}.p .f{width:62px;height:62px;border-radius:50%;background:var(--kop);margin:0 auto 7px;display:grid;place-items:center;font-size:22px;font-weight:800;color:var(--zacht);position:relative}
 .p .f .pil{position:absolute;top:-8px;right:-14px;padding:3px 8px;min-width:0}
-.p span{font-size:13px;font-weight:700}.p.af{opacity:.6}.p.af span::after{content:" · af";font-weight:500}
+.p span{font-size:13px;font-weight:700}.p.af{opacity:.6}.p.af span::after{content:" · afwezig";font-weight:500}
 .knop{display:block;width:100%;background:var(--groen);color:var(--opgroen);font-weight:800;border-radius:999px;padding:13px 18px;text-align:center;margin-top:12px}
 .knop.l{background:var(--kop);color:var(--tekst)}
 .cijfers{display:flex;gap:8px;margin-top:12px}.cijfers button{flex:1;background:var(--kop);border-radius:14px;padding:13px 0;font-weight:800;font-size:17px}
@@ -1073,7 +1073,7 @@ $("#kip").onclick = e => {
 document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - laatsteLaad > 60000) laden(); });
 
 // Automatisch vernieuwen bij een nieuwe versie (BUILD ophogen bij elke update)
-const BUILD = "2026-12-08b";
+const BUILD = "2026-12-08c";
 (async () => {
   try {
     const r = await fetch("index.html?nocache=" + Date.now(), { cache: "no-store" });
