@@ -178,6 +178,12 @@ form.act .rij{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .codevervang .inline{margin-top:10px}.codevervang select{font:inherit;font-weight:700;color:var(--tekst);background:var(--kaart);border:1px solid var(--lijn);border-radius:12px;padding:0 10px}
 .codevervang .inline input{width:100%}
 .cancelkeuze{padding:4px 0 6px}.cancelkeuze .uitleg{padding:8px 14px 0}
+.radvak{padding:16px 14px 14px;text-align:center}
+.rad{position:relative;width:min(100%,280px);margin:0 auto}
+.rad svg{display:block;width:100%;height:auto;transform:rotate(0deg)}
+.wijzer{position:absolute;left:50%;top:-6px;transform:translateX(-50%);width:0;height:0;border-left:13px solid transparent;border-right:13px solid transparent;border-top:24px solid var(--tekst);z-index:1;filter:drop-shadow(0 2px 2px rgba(0,0,0,.25))}
+.raduitslag{font-size:20px;font-weight:800;letter-spacing:-.02em;margin:14px 0 2px;min-height:26px}
+.radvak .knop[disabled]{opacity:.5}
 [hidden]{display:none!important}
 a.knop,a.rijkaart{text-decoration:none}
 .tag.goud{background:linear-gradient(135deg,#f7d56a,#c99a1c);color:#1a1300}
@@ -339,7 +345,7 @@ try {
   const o = JSON.parse(localStorage.getItem("kipclub_login") || "null");
   if (o && o.ik && o.code && o.exp > Date.now()) { IK = o.ik; CODE = o.code; CAL = o.cal || ""; THUIS = o.thuis || ""; }
 } catch (e) {}
-let DATA = [], ACT = [], GERECHTEN = [], STEMMEN = [], PERS = PERSONEN.slice(), SOUND_AAN = true, KAN_WIJZIGEN = false, laatsteLaad = 0, laadFout = "", geladen = false;
+let DATA = [], ACT = [], GERECHTEN = [], STEMMEN = [], PERS = PERSONEN.slice(), SOUND_AAN = true, RAD_WOP = false, KAN_WIJZIGEN = false, laatsteLaad = 0, laadFout = "", geladen = false;
 let tab = "ed", sub = "komend", arch = "alles", stand = "kort", seizoen = HUIDIG, detail = null, scherm = null, kies = null, schuifBevestig = false, komendAantal = KOMEND_START;
 let toastT, spl, laatsteKok = -1;
 
@@ -441,7 +447,7 @@ function verwerk(j) {
   const map = new Map();
   arch2.concat(plan).forEach(r => map.set(r.d.getTime(), r));
   ACT = leesAct(j.activiteiten); GERECHTEN = leesGerechten(j.gerechten); STEMMEN = leesStemmen(j.stemmen);
-  SOUND_AAN = j.soundboard !== false; KAN_WIJZIGEN = true;
+  SOUND_AAN = j.soundboard !== false; RAD_WOP = j.radVast === "Wop"; KAN_WIJZIGEN = true;
   return [...map.values()];
 }
 function zetData(rijen) {
@@ -957,6 +963,50 @@ function viewLogin() {
 function speel(url) {
   try { if (spl) spl.pause(); spl = new Audio(url); spl.play().catch(() => toast("Geluid lukt niet op dit toestel")); } catch (e) { toast("Geluid lukt niet op dit toestel"); }
 }
+// ---- Rad: draait en landt op een willekeurig lid (of altijd op Wop als Sjon dat aanzet) ----
+let radEl = null, radHoek = 0, radBezig = false, radUitslag = "";
+function maakRad() {
+  const n = PERSONEN.length, R = 150, ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg"); svg.setAttribute("viewBox", "-160 -160 320 320"); svg.setAttribute("class", "radschijf"); svg.setAttribute("aria-hidden", "true");
+  const defs = document.createElementNS(ns, "defs"); svg.append(defs);
+  PERSONEN.forEach((p, i) => {
+    const a0 = (i / n) * 2 * Math.PI - Math.PI / 2, a1 = ((i + 1) / n) * 2 * Math.PI - Math.PI / 2, am = (a0 + a1) / 2;
+    const pad = document.createElementNS(ns, "path");
+    pad.setAttribute("d", `M0 0 L${R * Math.cos(a0)} ${R * Math.sin(a0)} A${R} ${R} 0 0 1 ${R * Math.cos(a1)} ${R * Math.sin(a1)} Z`);
+    pad.setAttribute("fill", kleurVan(p)); pad.setAttribute("stroke", "var(--kaart)"); pad.setAttribute("stroke-width", "3");
+    svg.append(pad);
+    const cx = 96 * Math.cos(am), cy = 96 * Math.sin(am), r = 34;
+    const clip = document.createElementNS(ns, "clipPath"); clip.id = "radclip" + i;
+    const cc = document.createElementNS(ns, "circle"); cc.setAttribute("cx", cx); cc.setAttribute("cy", cy); cc.setAttribute("r", r); clip.append(cc); defs.append(clip);
+    const rand = document.createElementNS(ns, "circle"); rand.setAttribute("cx", cx); rand.setAttribute("cy", cy); rand.setAttribute("r", r + 3); rand.setAttribute("fill", "#fff"); svg.append(rand);
+    const img = document.createElementNS(ns, "image"); img.setAttribute("href", "avatars/" + encodeURIComponent(p) + ".svg");
+    img.setAttribute("x", cx - r); img.setAttribute("y", cy - r); img.setAttribute("width", 2 * r); img.setAttribute("height", 2 * r); img.setAttribute("clip-path", "url(#radclip" + i + ")");
+    svg.append(img);
+  });
+  const mid = document.createElementNS(ns, "circle"); mid.setAttribute("r", "16"); mid.setAttribute("fill", "var(--kaart)"); svg.append(mid);
+  const w = el("div", "rad"); const wijzer = el("div", "wijzer"); w.append(wijzer, svg);
+  return w;
+}
+function draaiRad(knop) {
+  if (radBezig) return;
+  const n = PERSONEN.length, seg = 360 / n;
+  const doel = RAD_WOP && PERSONEN.includes("Wop") ? PERSONEN.indexOf("Wop") : Math.floor(Math.random() * n);
+  // Segment i loopt van i*seg tot (i+1)*seg met de klok mee vanaf boven; de wijzer staat boven
+  const binnen = (0.15 + Math.random() * 0.7) * seg;
+  const eind = 360 - (doel * seg + binnen);
+  const huidig = ((radHoek % 360) + 360) % 360;
+  radHoek += (5 + Math.floor(Math.random() * 3)) * 360 + ((eind - huidig + 360) % 360);
+  radBezig = true; radUitslag = ""; knop.disabled = true;
+  const schijf = radEl.querySelector("svg");
+  const snel = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  schijf.style.transition = snel ? "transform .3s ease-out" : "transform 4.2s cubic-bezier(.12,.6,.12,1)";
+  schijf.style.transform = "rotate(" + radHoek + "deg)";
+  setTimeout(() => { radBezig = false; radUitslag = PERSONEN[doel]; knop.disabled = false; toast(radUitslag + "!"); render(); }, snel ? 350 : 4300);
+}
+async function zetRadWop(aan, knop) {
+  const j = await stuur({ actie: "rad", aan }, knop);
+  if (j) { RAD_WOP = j.radVast === "Wop"; toast(RAD_WOP ? "Het rad landt nu altijd op Wop" : "Het rad is weer willekeurig"); render(); }
+}
 async function zetSoundboard(aan, knop) {
   const j = await stuur({ actie: "soundboard", aan }, knop);
   if (j) { SOUND_AAN = j.soundboard; toast(SOUND_AAN ? "Soundboard staat aan" : "Soundboard staat uit"); render(); }
@@ -967,6 +1017,14 @@ async function schuifAgenda() {
 }
 function viewMeer() {
   const m = $("#main");
+  {
+    const g = el("div", "groep"); g.append(el("div", "gk", "Rad"));
+    if (!radEl) radEl = maakRad();
+    const w = el("div", "radvak"); w.append(radEl);
+    w.append(el("div", "raduitslag", radUitslag ? radUitslag + " is de gelukkige" : radBezig ? "Draaien…" : "Wie wordt het?"));
+    const b = el("button", "knop", "Draai"); b.disabled = radBezig; b.onclick = () => draaiRad(b); w.append(b);
+    g.append(w); m.append(g);
+  }
   if (SOUND_AAN) {
     const g = el("div", "groep"); g.append(el("div", "gk", "Soundboard"));
     const b = el("div", "geluiden"); b.style.padding = "12px";
@@ -1001,6 +1059,8 @@ function viewMeer() {
     const g = el("div", "groep"); g.append(el("div", "gk", "Beheer (alleen Sjon)"));
     const sc = el("div", "schakel"); const t = el("div"); t.innerHTML = "Soundboard<small>Staat voor iedereen aan of uit</small>";
     const sw = el("button", "sw"); sw.setAttribute("aria-pressed", String(SOUND_AAN)); sw.setAttribute("aria-label", "Soundboard aan of uit"); sw.onclick = () => zetSoundboard(!SOUND_AAN, sw); sc.append(t, sw); g.append(sc);
+    const sr = el("div", "schakel"); const tr = el("div"); tr.innerHTML = "Rad landt altijd op Wop<small>Uit: het rad kiest willekeurig. Alleen jij ziet deze schakelaar.</small>";
+    const swr = el("button", "sw"); swr.setAttribute("aria-pressed", String(RAD_WOP)); swr.setAttribute("aria-label", "Rad altijd op Wop"); swr.onclick = () => zetRadWop(!RAD_WOP, swr); sr.append(tr, swr); g.append(sr);
     const s2 = el("div", "schakel"); const t2 = el("div"); t2.innerHTML = "Agenda een week opschuiven<small>De eerstvolgende avond wordt Cancel, de kookbeurten schuiven een week op. Voor een andere avond: open die avond en kies Cancel bij Beheer.</small>"; s2.append(t2);
     const kb = el("button", null, schuifBevestig ? "Zeker weten?" : "Opschuiven");
     kb.style.cssText = "background:var(--kop);border-radius:12px;padding:10px 14px;font-weight:800;color:" + (schuifBevestig ? "var(--rood)" : "inherit");
@@ -1073,7 +1133,7 @@ $("#kip").onclick = e => {
 document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - laatsteLaad > 60000) laden(); });
 
 // Automatisch vernieuwen bij een nieuwe versie (BUILD ophogen bij elke update)
-const BUILD = "2026-12-08c";
+const BUILD = "2026-12-08d";
 (async () => {
   try {
     const r = await fetch("index.html?nocache=" + Date.now(), { cache: "no-store" });
