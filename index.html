@@ -64,7 +64,7 @@ nav.onder button[aria-current="page"]{color:var(--blauwmerk)}
 .gasten{display:grid;grid-template-columns:repeat(3,1fr);gap:20px 0;padding:22px 0 10px}
 .p{text-align:center}.p .f{width:62px;height:62px;border-radius:50%;background:var(--kop);margin:0 auto 7px;display:grid;place-items:center;font-size:22px;font-weight:800;color:var(--zacht);position:relative}
 .p .f .pil{position:absolute;top:-8px;right:-14px;padding:3px 8px;min-width:0}
-.p span{font-size:13px;font-weight:700}.p.af{opacity:.4}.p.af span::after{content:" · af";font-weight:500}
+.p span{font-size:13px;font-weight:700}.p.af{opacity:.45}.p.af span::after{content:" · af";font-weight:500}
 .knop{display:block;width:100%;background:var(--groen);color:var(--opgroen);font-weight:800;border-radius:999px;padding:13px 18px;text-align:center;margin-top:12px}
 .knop.l{background:var(--kop);color:var(--tekst)}
 .cijfers{display:flex;gap:8px;margin-top:12px}.cijfers button{flex:1;background:var(--kop);border-radius:14px;padding:13px 0;font-weight:800;font-size:17px}
@@ -166,7 +166,7 @@ form.act .rij{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .poster>*{position:relative}
 .poster>.bgkok{position:absolute;right:-36px;top:-20px;width:230px;height:230px;opacity:.22;pointer-events:none;-webkit-mask-image:radial-gradient(circle at 60% 45%,#000 35%,transparent 70%);mask-image:radial-gradient(circle at 60% 45%,#000 35%,transparent 70%)}
 .p .f img{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;display:block}
-.p .f .pil{z-index:1}.p.af .f img{filter:grayscale(1)}
+.p .f .pil{z-index:1}
 .kiesrij{display:flex;align-items:center;gap:10px;margin:0 4px 10px;font-weight:700;color:var(--zacht);font-size:14px}
 .kiesrij select{font:inherit;font-weight:800;color:var(--tekst);background:var(--kaart);border:1px solid var(--lijn);border-radius:999px;padding:8px 30px 8px 14px;appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--zacht) 50%),linear-gradient(135deg,var(--zacht) 50%,transparent 50%);background-position:calc(100% - 16px) 52%,calc(100% - 11px) 52%;background-size:5px 5px;background-repeat:no-repeat}
 .kiesrij select:focus-visible{outline:2px solid var(--blauwmerk);outline-offset:2px}
@@ -609,9 +609,10 @@ function gasten(e) {
   const gr = el("div", "gasten"), st = stemmenVan(e);
   PERS.forEach(p => {
     const d = el("div", "p"); const aanwezig = e.aanw.includes(p);
-    if (!aanwezig && (isPast(e) || isCancel(e))) d.classList.add("af");
+    const af = !aanwezig && !(isExtern(e) && !e.aanw.length);
+    if (af) d.classList.add("af");
     const f = el("div", "f", p[0]); f.style.background = kleurVan(p);
-    if (KLEUR[p]) { const i = new Image(); i.alt = ""; i.onload = () => { f.firstChild && f.firstChild.nodeType === 3 && f.firstChild.remove(); f.prepend(i); }; i.src = "avatars/" + encodeURIComponent(p) + ".svg"; }
+    if (KLEUR[p]) { const i = new Image(); i.alt = ""; i.onload = () => { f.firstChild && f.firstChild.nodeType === 3 && f.firstChild.remove(); f.prepend(i); }; i.src = "avatars/" + encodeURIComponent(p) + (af ? "-af" : "") + ".svg"; }
     if (p === e.loc && isKok(e)) f.append(el("span", "pil b", "kok"));
     else if (st[p]) f.append(el("span", "pil " + kl(st[p]), String(st[p])));
     d.append(f, el("span", null, p)); gr.append(d);
@@ -1072,7 +1073,7 @@ $("#kip").onclick = e => {
 document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - laatsteLaad > 60000) laden(); });
 
 // Automatisch vernieuwen bij een nieuwe versie (BUILD ophogen bij elke update)
-const BUILD = "2026-12-07i";
+const BUILD = "2026-12-08a";
 (async () => {
   try {
     const r = await fetch("index.html?nocache=" + Date.now(), { cache: "no-store" });
