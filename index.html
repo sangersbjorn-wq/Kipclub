@@ -1029,20 +1029,32 @@ function viewTools() {
     g.append(b); m.append(g);
   }
 }
+// Haalt stil de thuis-agenda-link op voor wie al ingelogd was voordat die bestond
+let thuisGevraagd = "";
+async function haalThuis() {
+  thuisGevraagd = IK;
+  try {
+    const res = await fetch(SCRIPT_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ actie: "login", naam: IK, code: CODE }) });
+    const j = await res.json();
+    if (j.ok && j.thuis) {
+      THUIS = j.thuis;
+      try { const o = JSON.parse(localStorage.getItem("kipclub_login") || "null"); if (o) { o.thuis = THUIS; localStorage.setItem("kipclub_login", JSON.stringify(o)); } } catch (e) {}
+      if (tab === "meer") render();
+    }
+  } catch (e) {}
+}
 function viewMeer() {
   const m = $("#main");
-  if (KAN_WIJZIGEN && IK === "Sjon") {
+  if (KAN_WIJZIGEN && IK && !THUIS && thuisGevraagd !== IK) haalThuis();
+  if (KAN_WIJZIGEN && IK && THUIS) {
     const g = el("div", "groep"); g.append(el("div", "gk", "Thuis-agenda"));
-    if (THUIS) {
+    {
       const link = SCRIPT_URL + "?thuis=" + THUIS;
       g.append(el("div", "uitleg", "Alleen de avonden waarop jij kookt, als \"Kipclub thuis\" van 19:00 tot 22:00. Handig voor je huisgenoten. Wie deze link heeft, ziet verder niets van de club."));
       const l = el("div", "link"); const inp = el("input"); inp.readOnly = true; inp.value = link; inp.setAttribute("aria-label", "Thuis-agenda-link"); inp.onfocus = () => inp.select();
       const kb = el("button", null, "Kopieer"); kb.onclick = async () => { try { await navigator.clipboard.writeText(link); toast("Link gekopieerd"); } catch (e) { inp.select(); toast("Selecteer de link en kopieer hem"); } };
       l.append(inp, kb); g.append(l);
       const u = el("div", "uitleg"); u.innerHTML = "Op de iPhone:<ol><li>Tik op Kopieer en stuur de link door</li><li>Instellingen, Agenda, Accounts, Account toevoegen, Overig, Agenda-abonnement toevoegen</li><li>Plak de link bij Server en tik op Volgende</li></ol>"; g.append(u);
-    } else {
-      g.append(el("div", "uitleg", "Log één keer opnieuw in om de link te zien."));
-      const b = el("button", "knop l", "Opnieuw inloggen"); b.style.margin = "0 14px 14px"; b.style.width = "calc(100% - 28px)"; b.onclick = () => { scherm = "login"; render(); }; g.append(b);
     }
     m.append(g);
   }
@@ -1131,7 +1143,7 @@ $("#kip").onclick = e => {
 document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - laatsteLaad > 60000) laden(); });
 
 // Automatisch vernieuwen bij een nieuwe versie (BUILD ophogen bij elke update)
-const BUILD = "2026-12-08f";
+const BUILD = "2026-12-08g";
 (async () => {
   try {
     const r = await fetch("index.html?nocache=" + Date.now(), { cache: "no-store" });
