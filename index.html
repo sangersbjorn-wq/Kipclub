@@ -1012,7 +1012,7 @@ async function schuifAgenda() {
   const j = await stuur({ actie: "schuif" });
   if (j) { await laden(); toast("Agenda is een week opgeschoven"); }
 }
-function viewMeer() {
+function viewTools() {
   const m = $("#main");
   {
     const g = el("div", "groep"); const gk = el("div", "gk"); const tb = el("button", "radtitel", "Rad"); gk.append(tb); g.append(gk);
@@ -1028,6 +1028,9 @@ function viewMeer() {
     GELUIDEN.forEach(([n, u]) => { const x = el("button", null, n); x.style.background = "var(--kop)"; x.onclick = () => speel(u); b.append(x); });
     g.append(b); m.append(g);
   }
+}
+function viewMeer() {
+  const m = $("#main");
   if (KAN_WIJZIGEN && IK === "Sjon") {
     const g = el("div", "groep"); g.append(el("div", "gk", "Thuis-agenda"));
     if (THUIS) {
@@ -1112,7 +1115,7 @@ function render() {
   if (laadFout && !DATA.length) { maakSub(null); m.append(el("div", "voet", laadFout)); const b = el("button", "knop l", "Opnieuw proberen"); b.onclick = laden; m.append(b); return; }
   if (scherm === "login") { maakSub(null); viewLogin(); return; }
   if (detail) { maakSub(null); viewDetail(); m.scrollTop = 0; return; }
-  if (tab === "ed") { maakSub([["komend", "Komend"], ["archief", "Archief"]], sub, k => sub = k); viewEdities(); }
+  if (tab === "ed") { maakSub([["komend", "Komend"], ["archief", "Archief"], ["tools", "Tools"]], sub, k => sub = k); if (sub === "tools") viewTools(); else viewEdities(); }
   else if (tab === "menu") { maakSub(null); viewMenu(); }
   else if (tab === "act") { maakSub(null); viewAct(); }
   else if (tab === "stand") { maakSub(null); viewStand(); }
@@ -1128,7 +1131,7 @@ $("#kip").onclick = e => {
 document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - laatsteLaad > 60000) laden(); });
 
 // Automatisch vernieuwen bij een nieuwe versie (BUILD ophogen bij elke update)
-const BUILD = "2026-12-08e";
+const BUILD = "2026-12-08f";
 (async () => {
   try {
     const r = await fetch("index.html?nocache=" + Date.now(), { cache: "no-store" });
