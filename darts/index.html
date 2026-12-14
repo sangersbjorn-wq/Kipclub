@@ -143,8 +143,9 @@ const KLEUR = { Arie: "#ef5a5a", Ger: "#e9b23a", Sjon: "#3fbf6a", Jochem: "#4aa3
 const SCORITO = "https://www.scorito.com/dartsmanager/ranking/317/1342890";
 const DAGNAAM = ["zo", "ma", "di", "wo", "do", "vr", "za"];
 const MAAND = ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
-const VLAG = { "gb-eng": "🏴󠁧󠁢󠁥󠁮󠁧󠁿", "gb-sct": "🏴󠁧󠁢󠁳󠁣󠁴󠁿", "gb-wls": "🏴󠁧󠁢󠁷󠁬󠁳󠁿", "gb-nir": "🇬🇧" };
-const vlag = f => !f ? "" : VLAG[f] || (f.length === 2 ? String.fromCodePoint(...[...f.toUpperCase()].map(c => 127397 + c.charCodeAt(0))) : "");
+const VLAG = { eng: "🏴󠁧󠁢󠁥󠁮󠁧󠁿", sco: "🏴󠁧󠁢󠁳󠁣󠁴󠁿", wal: "🏴󠁧󠁢󠁷󠁬󠁳󠁿", nir: "🇬🇧" };
+const ISO = { nld: "nl", usa: "us", nor: "no", mac: "mo", pol: "pl", deu: "de", aus: "au", swe: "se", cze: "cz", tur: "tr", irl: "ie", chn: "cn", ltu: "lt", arg: "ar", esp: "es", hkg: "hk", bel: "be", jpn: "jp", ken: "ke", can: "ca", phl: "ph", hun: "hu", aut: "at", lva: "lv", zaf: "za", nzl: "nz", prt: "pt", ind: "in", srb: "rs", fin: "fi", dnk: "dk", ita: "it", fra: "fr", che: "ch", sgp: "sg", bra: "br", gib: "gi", lux: "lu", est: "ee", hrv: "hr", svk: "sk", rou: "ro", bgr: "bg", grc: "gr", isl: "is", mys: "my", tha: "th", kor: "kr", twn: "tw", bhr: "bh", gbr: "gb" };
+const vlag = f => { if (!f) return ""; if (VLAG[f]) return VLAG[f]; const c = ISO[f] || (f.length === 2 ? f : ""); return c ? String.fromCodePoint(...[...c.toUpperCase()].map(x => 127397 + x.charCodeAt(0))) : ""; };
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const $ = s => document.querySelector(s);
 
@@ -205,6 +206,7 @@ function statsTabel(m) {
   if (!m.xa) return "";
   const rij = (lab, k, fmt = v => v, laag) => {
     const a = m.xa[k], b = m.xb[k];
+    if (a === undefined || b === undefined) return "";
     return `<tr><td class="${a > b ? "best" : ""}">${fmt(a)}</td><td>${lab}</td><td class="${b > a ? "best" : ""}">${fmt(b)}</td></tr>`;
   };
   const kom = v => String(v).replace(".", ",");
@@ -258,7 +260,7 @@ function spelerTotalen() {
   for (const m of D.matches) for (const k of ["a", "b"]) {
     const x = m["x" + k]; if (!x) continue;
     const id = m[k]; const p = P[id] = P[id] || { id, w: 0, avg: 0, t180: 0, hf: 0 };
-    p.w++; p.avg += x.avg; p.t180 += x.t180; p.hf = Math.max(p.hf, x.hf);
+    p.w++; p.avg += x.avg || 0; p.t180 += x.t180 || 0; p.hf = Math.max(p.hf, x.hf || 0);
   }
   Object.values(P).forEach(p => p.avg = p.avg / p.w);
   return Object.values(P);
@@ -269,19 +271,19 @@ function finishes() {
   return F.sort((a, b) => b.hf - a.hf);
 }
 function toonTellers() {
-  const gespeeld = D.matches.filter(m => m.xa);
-  const som = k => gespeeld.reduce((s, m) => s + m.xa[k] + m.xb[k], 0);
+  const gespeeld = SCHEMA.filter(m => winnaar(m) && m.xa);
+  const som = k => gespeeld.reduce((s, m) => s + (m.xa[k] || 0) + (m.xb[k] || 0), 0);
   const F = finishes();
   const negen = []; D.matches.forEach(m => (m.nine || []).forEach(p => negen.push({ id: p === 1 ? m.a : m.b, tg: p === 1 ? m.b : m.a, d: m.d })));
   const fish = F.filter(f => f.hf === 170);
-  const avg = gespeeld.length ? gespeeld.reduce((s, m) => s + m.xa.avg + m.xb.avg, 0) / (gespeeld.length * 2) : 0;
+  const avg = gespeeld.length ? gespeeld.reduce((s, m) => s + (m.xa.avg || 0) + (m.xb.avg || 0), 0) / (gespeeld.length * 2) : 0;
   let h = `<div class="tegels">
     <div class="tegel"><b>${som("t180")}</b><span>180's</span></div>
     <div class="tegel fish"><b>${fish.length}</b><span>Big fish (170)</span></div>
     <div class="tegel"><b>${F.length}</b><span>100+ finishes</span></div>
     <div class="tegel negen"><b>${negen.length}</b><span>Negendarters</span></div>
     <div class="tegel"><b>${avg.toFixed(2).replace(".", ",")}</b><span>Toernooigemiddelde</span></div>
-    <div class="tegel"><b>${gespeeld.length}</b><span>van de 127 gespeeld</span></div></div>`;
+    <div class="tegel"><b>${SCHEMA.filter(m => winnaar(m)).length}</b><span>van de 127 gespeeld</span></div></div>`;
   const rij = (i, id, sub, w) => `<button class="rij" data-speler="${id}"><span class="nr">${i}</span><span class="n"><span>${esc(naam(id))}${sub ? `<small>${esc(sub)}</small>` : ""}</span>${dots(id)}</span><span class="w">${w}</span></button>`;
   if (negen.length) h += `<div class="groep"><div class="gk">Negendarters</div>${negen.map((f, i) => rij("🎯", f.id, "tegen " + naam(f.tg) + " · " + datumKort(f.d), "9")).join("")}</div>`;
   h += `<div class="groep"><div class="gk">Big fish<i>170 uitgegooid</i></div>${fish.length ? fish.map((f, i) => rij(i + 1, f.id, "tegen " + naam(f.tg) + " · " + datumKort(f.d), "170")).join("") : `<div class="leeg">Nog geen big fish.</div>`}</div>`;

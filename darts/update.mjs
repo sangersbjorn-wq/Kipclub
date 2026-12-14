@@ -1,113 +1,81 @@
-// Werkt darts/data.json bij met uitslagen en statistieken van live-darts.com.
+// Werkt darts/data.json bij met uitslagen, gemiddeldes en speeltijden van mastercaller.com.
 // Draait elk half uur via .github/workflows/darts.yml. Geen externe pakketten nodig (Node 20+).
+// Extra statistieken (180's, finishes, negendarters) in xa/xb/nine blijven staan; die komen uit een andere bron.
 import fs from 'node:fs';
 
-const BASIS = 'https://www.live-darts.com';
-const OVERZICHT = ['/nl/pdc-nieuws/wk-darts/speelschema-wk-darts-2027/', '/nl/toernooi/pdc-world-championship-26-27/'];
+const BRON = 'https://mastercaller.com/tournaments/pdc-world-championship/2027/results';
 const BESTAND = new URL('./data.json', import.meta.url);
-const UA = 'Mozilla/5.0 (compatible; kipclub-darts/1.0; +https://github.com/sangersbjorn-wq/kipclub)';
-const RONDE = { 'Laatste 128': 1, 'Laatste 64': 2, 'Laatste 32': 3, 'Laatste 16': 4, 'Kwartfinale': 5, 'Kwartfinales': 5, 'Halve finale': 6, 'Halve finales': 6, 'Finale': 7 };
-const STAT = { '3-dartsgemiddelde': 'avg', "180's": 't180', '140+': 't140', '100+': 't100', 'Hoogste finish': 'hf', 'Finishpercentage': 'co' };
+const UA = 'kipclub-darts/1.0 (+https://github.com/sangersbjorn-wq/kipclub)';
+const MAANDEN = { Jan: '01', Feb: '02', Mar: '03', Apr: '04', May: '05', Jun: '06', Jul: '07', Aug: '08', Sep: '09', Oct: '10', Nov: '11', Dec: '12' };
+const RONDE = { 'Last 128': 1, 'Last 64': 2, 'Last 32': 3, 'Last 16': 4, 'Quarter-final': 5, 'Quarter-finals': 5, 'Semi-final': 6, 'Semi-finals': 6, 'Final': 7 };
 
-export const slug = n => n.replace(/ł/g, 'l').replace(/Ł/g, 'L').normalize('NFKD').replace(/[̀-ͯ]/g, '')
+export const slug = n => n.replace(/ł/g, 'l').replace(/Ł/g, 'L').normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
   .toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-const tekst = s => s.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&#0?39;|&#8217;/g, "'").replace(/\s+/g, ' ').trim();
-const getal = s => parseFloat(String(s).replace('%', '').replace(',', '.')) || 0;
 
-// Haalt alles wat we nodig hebben uit één wedstrijdpagina.
-export function leesWedstrijd(html) {
-  const h1 = html.match(/<h1 class="ld-pagehead__title">([\s\S]*?)<\/h1>/);
-  if (!h1) return null;
-  const titel = tekst(h1[1].split('<span class="screen-reader-text">')[0]);
-  const [na, nb] = titel.split(/\s+vs\s+/);
-  const rondeTxt = (h1[1].match(/·\s*([^<]+)<\/span>/) || [])[1]?.trim();
-  const tijd = (html.match(/<time datetime="([^"]+)"/) || [])[1];
-  const chip = tekst((html.match(/ld-entityhead__meta">\s*<span class="ld-chip[^"]*">([^<]*)</) || [])[1] || '');
-  const sb = html.match(/<section class="ld-scoreboard"[\s\S]*?<\/section>/);
-  const w = { na, nb, ronde: RONDE[rondeTxt] || 0, tijd, status: chip.toLowerCase() };
-  if (sb) {
-    const sc = [...sb[0].matchAll(/<b>(\d+)<\/b>/g)].map(m => +m[1]);
-    if (sc.length === 2) { w.sa = sc[0]; w.sb = sc[1]; }
-    const ds = [...sb[0].matchAll(/\/darter\/([a-z0-9-]+)\//g)].map(m => m[1]);
-    const fl = [...sb[0].matchAll(/class="fi fi-([a-z-]+)"/g)].map(m => m[1]);
-    w.da = ds[0]; w.db = ds[1]; w.fa = fl[0]; w.fb = fl[1];
+// Leest alle wedstrijden per ronde van de uitslagenpagina, in schemavolgorde.
+export function leesMastercaller(html) {
+  const c = html.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<script[\s\S]*?<\/script>/g, '').replace(/\s+/g, ' ');
+  const uit = [];
+  for (const deel of c.split(/<h3[^>]*>\s*/).slice(1)) {
+    const r = RONDE[deel.slice(0, deel.indexOf('<')).trim()];
+    if (!r) continue;
+    const re = /(Mon|Tue|Wed|Thu|Fri|Sat|Sun) (\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) - (\d\d:\d\d)|href="https:\/\/mastercaller\.com\/players\/([a-z0-9-]+)"[^>]*>([\s\S]*?)<\/a>\s*(?:<div[^>]*>\s*([\d.]+)\s*<\/div>)?|<div[^>]*>\s*(\d{1,2})\s*<\/div>/g;
+    let m, cur = null;
+    while ((m = re.exec(deel))) {
+      if (m[1]) { cur = { r, d: (m[3] === 'Jan' ? '2027' : '2026') + '-' + MAANDEN[m[3]] + '-' + m[2].padStart(2, '0'), t: m[4], sp: [], sc: [] }; uit.push(cur); }
+      else if (m[5]) {
+        if (!cur || cur.sp.length === 2) { cur = { r, sp: [], sc: [] }; uit.push(cur); }
+        cur.sp.push({ p: m[5], n: (m[6].match(/<span[^>]*>([^<]*)<\/span>/) || [])[1]?.trim(), f: (m[6].match(/flags\/([a-z]+)\.svg/) || [])[1], avg: m[7] ? +m[7] : undefined });
+      } else if (cur && cur.sp.length && cur.sc.length < 2) cur.sc.push(+m[8]);
+    }
   }
-  const xa = {}, xb = {};
-  for (const m of html.matchAll(/<li[^>]*><span class="ld-cmp__va[^"]*">([^<]*)<\/span><span class="ld-cmp__label">([^<]*)<\/span><span class="ld-cmp__vb[^"]*">([^<]*)<\/span>/g)) {
-    const k = STAT[tekst(m[2])]; if (k) { xa[k] = getal(m[1]); xb[k] = getal(m[3]); }
-  }
-  if (Object.keys(xa).length) { w.xa = xa; w.xb = xb; }
-  const legs = [...html.matchAll(/<li class="ld-legs__leg is-p(\d)[^"]*">[\s\S]*?ld-legs__darts">(\d+) pijlen/g)].map(m => [+m[1], +m[2]]);
-  w.nine = legs.filter(l => l[1] === 9).map(l => l[0]);
-  return w;
-}
-
-export function wedstrijdLinks(html) {
-  return [...new Set([...html.matchAll(/\/nl\/wedstrijd\/[a-z0-9-]+-pdc-world-championship-26-27-\d{4}-\d\d-\d\d\//g)].map(m => m[0]))];
-}
-
-// UTC-tijd naar Nederlandse datum en tijd (dec/jan: wintertijd, UTC+1).
-function nl(iso) {
-  const d = new Date(new Date(iso).getTime() + 3600e3).toISOString();
-  return [d.slice(0, 10), d.slice(11, 16)];
-}
-
-async function haal(pad) {
-  const r = await fetch(BASIS + pad, { headers: { 'user-agent': UA, 'accept-language': 'nl' } });
-  if (!r.ok) throw new Error(pad + ' gaf ' + r.status);
-  await new Promise(x => setTimeout(x, 800));
-  return r.text();
+  return uit.filter(w => w.sp.length === 2);
 }
 
 async function main() {
+  const r = await fetch(BRON, { headers: { 'user-agent': UA } });
+  if (!r.ok) throw new Error('mastercaller gaf ' + r.status);
+  const lijst = leesMastercaller(await r.text());
+  if (lijst.length < 64) throw new Error('te weinig wedstrijden gevonden: ' + lijst.length);
+
   const data = JSON.parse(fs.readFileSync(BESTAND, 'utf8'));
   const P = data.players;
   const zoek = {};
-  for (const [id, p] of Object.entries(P)) { zoek[id] = id; zoek[slug(p.n)] = id; if (p.ld) zoek[p.ld] = id; }
+  for (const [id, p] of Object.entries(P)) { zoek[id] = id; zoek[slug(p.n)] = id; if (p.mc) zoek[p.mc] = id; }
   const r1 = {}; data.matches.filter(m => m.r === 1).forEach(m => { r1[m.a] = m.i; r1[m.b] = m.i; });
-  data.urls = data.urls || {};
-  const klaar = new Set(Object.entries(data.urls).filter(([, v]) => v === 'klaar').map(([k]) => k));
+  const bo = { 1: 5, 2: 5, 3: 7, 4: 7, 5: 9, 6: 11, 7: 13 };
+  const voorAlles = JSON.stringify(data.matches);
 
-  let links = [];
-  for (const p of OVERZICHT) { try { links.push(...wedstrijdLinks(await haal(p))); } catch (e) { console.warn(e.message); } }
-  links = [...new Set(links)];
-  const nu = Date.now();
-  let gewijzigd = 0;
-  for (const link of links) {
-    if (klaar.has(link)) continue;
-    const dag = link.match(/(\d{4}-\d\d-\d\d)\/$/)[1];
-    const bekend = data.urls[link];
-    // Toekomstige wedstrijden met bekende spelers hoeven we maar af en toe te lezen.
-    if (bekend === 'gepland' && new Date(dag + 'T23:59:59Z').getTime() - nu > 36e5 * 24 && new Date().getUTCHours() % 6) continue;
-    let w;
-    try { w = leesWedstrijd(await haal(link)); } catch (e) { console.warn(e.message); continue; }
-    if (!w || !w.ronde) continue;
-    const a = zoek[w.da] || zoek[slug(w.na || '')], b = zoek[w.db] || zoek[slug(w.nb || '')];
-    if (!a || !b || r1[a] === undefined || r1[b] === undefined) { data.urls[link] = 'onbekend'; continue; }
-    if (w.da) P[a].ld = w.da; if (w.db) P[b].ld = w.db;
-    if (w.fa) P[a].f = w.fa; if (w.fb) P[b].f = w.fb;
-    const i = r1[a] >> (w.ronde - 1);
-    if ((r1[b] >> (w.ronde - 1)) !== i) { console.warn('past niet in schema:', link); continue; }
-    let m = data.matches.find(x => x.r === w.ronde && x.i === i);
-    if (!m) { m = { r: w.ronde, i }; data.matches.push(m); }
+  for (const w of lijst) {
+    const [x, y] = w.sp;
+    const a = zoek[x.p] || zoek[slug(x.n || '')], b = zoek[y.p] || zoek[slug(y.n || '')];
+    if (!a || !b || r1[a] === undefined || r1[b] === undefined) { console.warn('onbekende speler:', x.p, y.p); continue; }
+    P[a].mc = x.p; P[b].mc = y.p;
+    if (x.f) P[a].f = x.f; if (y.f) P[b].f = y.f;
+    const i = r1[a] >> (w.r - 1);
+    if ((r1[b] >> (w.r - 1)) !== i) { console.warn('past niet in schema:', x.p, y.p, w.r); continue; }
+    let m = data.matches.find(q => q.r === w.r && q.i === i);
+    if (!m) { m = { r: w.r, i }; data.matches.push(m); }
     // Speler a is altijd de bovenste in het schema.
-    const omgekeerd = r1[a] > r1[b] || (w.ronde === 1 && m.a === b);
-    const voor = JSON.stringify(m);
-    m.a = omgekeerd ? b : a; m.b = omgekeerd ? a : b;
-    if (w.tijd) [m.d, m.t] = nl(w.tijd);
-    const afgelopen = w.status === 'afgelopen';
-    const live = w.status === 'live' || w.status === 'bezig';
-    if (w.sa !== undefined && (afgelopen || live)) { m.sa = omgekeerd ? w.sb : w.sa; m.sb = omgekeerd ? w.sa : w.sb; }
-    if (live) m.live = true; else delete m.live;
-    if (w.xa) { m.xa = omgekeerd ? w.xb : w.xa; m.xb = omgekeerd ? w.xa : w.xb; }
-    if (w.nine.length) m.nine = w.nine.map(p => omgekeerd ? 3 - p : p); else delete m.nine;
-    data.urls[link] = afgelopen && w.xa ? 'klaar' : 'gepland';
-    if (JSON.stringify(m) !== voor) gewijzigd++;
+    const om = w.r === 1 ? m.a === b : r1[a] > r1[b];
+    m.a = om ? b : a; m.b = om ? a : b;
+    // Tijden uit de eerste ronde komen al per wedstrijd; mastercaller geeft het blok van het hele uur.
+    if (w.d && (!m.d || m.d !== w.d)) { m.d = w.d; m.t = w.t; }
+    if (w.sc.length === 2) {
+      const [sa, sb] = om ? [w.sc[1], w.sc[0]] : w.sc;
+      const klaar = Math.max(sa, sb) >= (bo[w.r] + 1) / 2;
+      m.sa = sa; m.sb = sb;
+      if (klaar) delete m.live; else m.live = true;
+      const [va, vb] = om ? [y.avg, x.avg] : [x.avg, y.avg];
+      if (va !== undefined) { m.xa = Object.assign(m.xa || {}, { avg: va }); m.xb = Object.assign(m.xb || {}, { avg: vb }); }
+    }
   }
-  data.matches.sort((x, y) => x.r - y.r || x.i - y.i);
-  if (gewijzigd) data.updated = new Date().toISOString();
+  data.matches.sort((p, q) => p.r - q.r || p.i - q.i);
+  const veranderd = JSON.stringify(data.matches) !== voorAlles;
+  if (veranderd) data.updated = new Date().toISOString();
+  data.bron = 'mastercaller.com';
   fs.writeFileSync(BESTAND, JSON.stringify(data));
-  console.log(`${links.length} wedstrijden bekeken, ${gewijzigd} gewijzigd`);
+  console.log(`${lijst.length} wedstrijden gelezen, ${veranderd ? 'bijgewerkt' : 'niets nieuws'}`);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) main().catch(e => { console.error(e); process.exit(1); });

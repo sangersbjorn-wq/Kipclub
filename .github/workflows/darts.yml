@@ -1,5 +1,5 @@
 name: WK darts bijwerken
-# Leest elk half uur de uitslagen en statistieken van live-darts.com en werkt darts/data.json bij.
+# Leest elk half uur de uitslagen en gemiddeldes van mastercaller.com en werkt darts/data.json bij.
 on:
   schedule:
     - cron: "7,37 * 11-31 12 *"
@@ -19,10 +19,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node darts/probe.mjs
-        if: github.ref != 'refs/heads/main'
       - run: node darts/update.mjs
-        if: github.ref == 'refs/heads/main'
       - name: Opslaan als er iets veranderd is
         run: |
           if git diff --quiet darts/data.json; then echo "Geen wijzigingen"; exit 0; fi
@@ -30,5 +27,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add darts/data.json
           git commit -m "WK darts: uitslagen bijgewerkt"
-          git pull --rebase origin main
-          git push
+          git pull --rebase origin "${GITHUB_REF_NAME}"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
