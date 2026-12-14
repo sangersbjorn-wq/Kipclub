@@ -12,24 +12,29 @@ const RONDE = { 'Last 128': 1, 'Last 64': 2, 'Last 32': 3, 'Last 16': 4, 'Quarte
 export const slug = n => n.replace(/ł/g, 'l').replace(/Ł/g, 'L').normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
   .toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
+const ontsnap = s => s.replace(/&#0?39;|&#8217;|&apos;/g, "'").replace(/&amp;/g, '&');
+
 // Leest alle wedstrijden per ronde van de uitslagenpagina, in schemavolgorde.
+// Elke wedstrijd staat in een eigen blok <div class="flex flex-col"> onder een <h3> met de ronde.
 export function leesMastercaller(html) {
   const c = html.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<script[\s\S]*?<\/script>/g, '').replace(/\s+/g, ' ');
   const uit = [];
-  for (const deel of c.split(/<h3[^>]*>\s*/).slice(1)) {
-    const r = RONDE[deel.slice(0, deel.indexOf('<')).trim()];
-    if (!r) continue;
-    const re = /(Mon|Tue|Wed|Thu|Fri|Sat|Sun) (\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) - (\d\d:\d\d)|href="https:\/\/mastercaller\.com\/players\/([a-z0-9-]+)"[^>]*>([\s\S]*?)<\/a>\s*(?:<div[^>]*>\s*([\d.]+)\s*<\/div>)?|<div[^>]*>\s*(\d{1,2})\s*<\/div>/g;
-    let m, cur = null;
-    while ((m = re.exec(deel))) {
-      if (m[1]) { cur = { r, d: (m[3] === 'Jan' ? '2027' : '2026') + '-' + MAANDEN[m[3]] + '-' + m[2].padStart(2, '0'), t: m[4], sp: [], sc: [] }; uit.push(cur); }
-      else if (m[5]) {
-        if (!cur || cur.sp.length === 2) { cur = { r, sp: [], sc: [] }; uit.push(cur); }
-        cur.sp.push({ p: m[5], n: (m[6].match(/<span[^>]*>([^<]*)<\/span>/) || [])[1]?.trim(), f: (m[6].match(/flags\/([a-z]+)\.svg/) || [])[1], avg: m[7] ? +m[7] : undefined });
-      } else if (cur && cur.sp.length && cur.sc.length < 2) cur.sc.push(+m[8]);
-    }
+  let r = 0;
+  const stukken = c.split(/(?=<h3[^>]*>)|(?=<div class="flex flex-col"> <div class="relative">)/);
+  for (const st of stukken) {
+    const h3 = st.match(/^<h3[^>]*>\s*([^<]+?)\s*</);
+    if (h3) { r = RONDE[h3[1]] || 0; continue; }
+    if (!r || !st.startsWith('<div class="flex flex-col"> <div class="relative">')) continue;
+    const dm = st.match(/(Mon|Tue|Wed|Thu|Fri|Sat|Sun) (\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) - (\d\d:\d\d)/);
+    const sp = [...st.matchAll(/href="https:\/\/mastercaller\.com\/players\/([a-z0-9-]+)"[^>]*>([\s\S]*?)<\/a>\s*(?:<div[^>]*>\s*([\d.]+)\s*<\/div>)?/g)]
+      .map(m => ({ p: m[1], n: ontsnap((m[2].match(/<span[^>]*>([^<]*)<\/span>/) || [])[1]?.trim() || ''), f: (m[2].match(/flags\/([a-z]+)\.svg/) || [])[1], avg: m[3] ? +m[3] : undefined }));
+    if (sp.length !== 2) continue;
+    const sc = [...st.matchAll(/rounded-md[^"]*">\s*(\d{1,2})\s*</g)].map(m => +m[1]);
+    const w = { r, sp, sc: sc.length === 2 ? sc : [] };
+    if (dm) { w.d = (dm[3] === 'Jan' ? '2027' : '2026') + '-' + MAANDEN[dm[3]] + '-' + dm[2].padStart(2, '0'); w.t = dm[4]; }
+    uit.push(w);
   }
-  return uit.filter(w => w.sp.length === 2);
+  return uit;
 }
 
 async function main() {
