@@ -31,6 +31,9 @@ header{padding:max(14px,env(safe-area-inset-top,0px)) 16px 0;display:flex;align-
 header .t{flex:1;min-width:0}
 header b{font-size:22px;font-weight:800;letter-spacing:-.03em;display:block;line-height:1.05}
 header span{font-size:12px;color:var(--zacht)}
+.naar{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:var(--opmerk);background:var(--merk);border-radius:999px;padding:5px 12px 5px 5px;text-decoration:none;flex:none}
+.naar img{border-radius:50%;display:block}
+.livelink{color:var(--blauwmerk);font-weight:800;text-decoration:none;margin-left:6px}
 .leden{display:flex;gap:6px;padding:12px 16px 2px;overflow-x:auto;scrollbar-width:none}
 .leden::-webkit-scrollbar{display:none}
 .lid{display:flex;align-items:center;gap:6px;padding:4px 11px 4px 4px;border-radius:999px;background:var(--kaart);font-weight:700;font-size:13px;flex:none;border:2px solid transparent}
@@ -47,7 +50,7 @@ main{flex:1;overflow-y:auto;padding:10px 12px 18px}
 .groep{background:var(--kaart);border-radius:20px;overflow:hidden;margin-bottom:12px}
 .gk{background:var(--kop);padding:11px 14px;font-weight:800;font-size:14px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .gk i{font-style:normal;color:var(--zacht);font-size:12px;font-weight:700}
-.wed{display:block;width:100%;text-align:left;padding:11px 14px;border-top:1px solid var(--lijn)}
+.wed{display:block;width:100%;text-align:left;padding:11px 14px;border-top:1px solid var(--lijn);cursor:pointer}
 .wed:first-of-type{border-top:0}
 .wed .boven{display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:var(--zacht);margin-bottom:6px}
 .chip{background:var(--kop);border-radius:999px;padding:2px 8px;font-size:11px;font-weight:800}
@@ -125,6 +128,7 @@ nav.onder button[aria-current="page"]{color:var(--blauwmerk)}
   <header>
     <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></svg></div>
     <div class="t"><b>WK Darts</b><span id="bijgewerkt">Kipclub · laden…</span></div>
+    <a class="naar" href="../" aria-label="Terug naar de Kipclub"><img src="../icon-192.png" alt="" width="20" height="20">Kip</a>
   </header>
   <div class="leden" id="leden"></div>
   <main id="main"></main>
@@ -137,9 +141,10 @@ nav.onder button[aria-current="page"]{color:var(--blauwmerk)}
   <div id="blad" role="dialog" aria-modal="true"><div class="in" id="bladin"></div></div>
 </div>
 <script>
-const BUILD = "2026-12-14a";
+const BUILD = "2026-12-14b";
 const LEDEN = ["Arie", "Ger", "Sjon", "Jochem", "Wop"];
 const KLEUR = { Arie: "#ef5a5a", Ger: "#e9b23a", Sjon: "#3fbf6a", Jochem: "#4aa3ff", Wop: "#a98bf5" };
+const LIVE = "https://www.live-darts.com/nl/uitslagen/#ev-wk-darts-2027";
 const SCORITO = "https://www.scorito.com/dartsmanager/ranking/317/1342890";
 const DAGNAAM = ["zo", "ma", "di", "wo", "do", "vr", "za"];
 const MAAND = ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
@@ -218,9 +223,10 @@ function wedKaart(m, metDatum) {
   const rd = D.rondes[m.r - 1];
   const status = m.live ? `<span class="chip live">LIVE</span>` : "";
   const wanneer = m.d ? (metDatum ? datumKort(m.d) + " · " : "") + (m.t || "") : "";
-  return `<button class="wed" data-open>
-    <div class="boven"><span>${esc(wanneer)} ${status}</span><span class="chip">${rd.k}${m.r === 1 || m.r === 2 ? " · Bo" + rd.bo : " · Bo" + rd.bo}</span></div>
-    ${spelerRij(m, "a")}${spelerRij(m, "b")}${statsTabel(m)}</button>`;
+  const volg = m.d === vandaag() && m.a && m.b && !winnaar(m) ? `<a class="livelink" href="${LIVE}" target="_blank" rel="noopener">Volg live ↗</a>` : "";
+  return `<div class="wed" data-open role="button" tabindex="0">
+    <div class="boven"><span>${esc(wanneer)} ${status}${volg}</span><span class="chip">${rd.k}${m.r === 1 || m.r === 2 ? " · Bo" + rd.bo : " · Bo" + rd.bo}</span></div>
+    ${spelerRij(m, "a")}${spelerRij(m, "b")}${statsTabel(m)}</div>`;
 }
 function datumKort(d) { const x = new Date(d + "T12:00:00"); return `${DAGNAAM[x.getDay()]} ${x.getDate()} ${MAAND[x.getMonth()]}`; }
 
@@ -346,7 +352,8 @@ function teken() {
 }
 
 document.addEventListener("click", e => {
-  const t = e.target.closest("button,li[data-speler]"); if (!t) { if (e.target.id === "blad") $("#blad").classList.remove("zie"); return; }
+  if (e.target.closest("a")) return;
+  const t = e.target.closest("button,li[data-speler],[data-open]"); if (!t) { if (e.target.id === "blad") $("#blad").classList.remove("zie"); return; }
   if (t.dataset.v) { view = t.dataset.v; $("#main").scrollTop = 0; teken(); }
   else if (t.dataset.dag) { dag = t.dataset.dag; toonDag(); }
   else if (t.dataset.ronde) { ronde = +t.dataset.ronde; toonSchema(); }
