@@ -128,7 +128,7 @@ nav.onder button[aria-current="page"]{color:var(--blauwmerk)}
   <header>
     <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></svg></div>
     <div class="t"><b>WK Darts</b><span id="bijgewerkt">Kipclub · laden…</span></div>
-    <a class="naar" href="../" aria-label="Terug naar de Kipclub"><img src="../icon-192.png" alt="" width="20" height="20">Kip</a>
+    <a class="naar" href="../" onclick="this.href='../?t='+Date.now()" aria-label="Terug naar de Kipclub"><img src="../icon-192.png" alt="" width="20" height="20">Kip</a>
   </header>
   <div class="leden" id="leden"></div>
   <main id="main"></main>
@@ -141,7 +141,7 @@ nav.onder button[aria-current="page"]{color:var(--blauwmerk)}
   <div id="blad" role="dialog" aria-modal="true"><div class="in" id="bladin"></div></div>
 </div>
 <script>
-const BUILD = "2026-12-14b";
+const BUILD = "2026-12-14c";
 const LEDEN = ["Arie", "Ger", "Sjon", "Jochem", "Wop"];
 const KLEUR = { Arie: "#ef5a5a", Ger: "#e9b23a", Sjon: "#3fbf6a", Jochem: "#4aa3ff", Wop: "#a98bf5" };
 const LIVE = "https://www.live-darts.com/nl/uitslagen/#ev-wk-darts-2027";
