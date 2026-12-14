@@ -82,6 +82,11 @@ nav.onder button[aria-current="page"]{color:var(--blauwmerk)}
 form.act{display:grid;gap:8px;padding:14px}
 form.act input{font:inherit;color:var(--tekst);background:var(--kop);border:1px solid var(--lijn);border-radius:12px;padding:11px 12px;min-width:0}
 form.act .rij{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+form.act .lab{font-size:12px;font-weight:700;color:var(--zacht);margin:4px 2px -4px}
+form.act .vink{display:flex;align-items:center;gap:8px;font-weight:600;padding:2px}
+form.act .vink input{width:20px;height:20px;padding:0;accent-color:var(--blauw)}
+form.act.heel input[type=time]{display:none}
+form.act.heel .rij{grid-template-columns:1fr}
 #toast{position:absolute;left:50%;bottom:calc(76px + env(safe-area-inset-bottom,0px));transform:translate(-50%,12px);background:var(--tekst);color:var(--bg);font-weight:700;font-size:14px;padding:11px 18px;border-radius:14px;opacity:0;pointer-events:none;transition:.25s;max-width:88%;text-align:center}
 #toast.zie{opacity:1;transform:translate(-50%,0)}
 .voet{color:var(--zacht);font-size:12px;text-align:center;padding:6px 0 2px}
@@ -385,24 +390,49 @@ function leesAct(rows) {
   rows = rows || [];
   const kop = (rows[0] || []).map(c => String(c).trim().toLowerCase());
   let cD = kop.indexOf("datum"), cT = kop.indexOf("tijd"), cA = kop.indexOf("activiteit"), cW = kop.findIndex(c => c.indexOf("aangemeld door") === 0);
+  const cL = kop.indexOf("locatie"), cH = kop.indexOf("hele dag"), cE = kop.indexOf("einddatum"), cET = kop.indexOf("eindtijd");
   if (cD < 0 || cA < 0) { cD = 0; cT = -1; cA = 1; cW = 2; }
+  const tijdUit = v => { const m = String(v || "").match(/(\d{1,2})[:.](\d{2})/); return m ? ("0" + m[1]).slice(-2) + ":" + m[2] : ""; };
   return rows.map(r => {
-    const m = String(cT >= 0 ? r[cT] || "" : "").match(/(\d{1,2})[:.](\d{2})/);
-    return { d: parseDatum(r[cD]), tijd: m ? ("0" + m[1]).slice(-2) + ":" + m[2] : "", tekst: String(r[cA] || "").trim().replace(/^'/, ""), door: String(cW >= 0 ? r[cW] || "" : "").trim(), eigen: true };
+    const d = parseDatum(r[cD]);
+    const heel = cH >= 0 && /^(ja|x|true|1)$/i.test(String(r[cH] || "").trim());
+    let eind = cE >= 0 ? parseDatum(r[cE]) : null; if (!eind || !d || eind < d) eind = d;
+    return { d, eind, heel, tijd: heel || cT < 0 ? "" : tijdUit(r[cT]), eindtijd: heel || cET < 0 ? "" : tijdUit(r[cET]),
+      loc: cL >= 0 ? String(r[cL] || "").trim().replace(/^'/, "") : "",
+      tekst: String(r[cA] || "").trim().replace(/^'/, ""), door: String(cW >= 0 ? r[cW] || "" : "").trim(), eigen: true };
   }).filter(a => a.d && a.tekst);
 }
 // Activiteiten die op een kipdag vallen (zonder dubbel met de tekst uit de planning)
 function actsOp(e) {
   const sk = e.act ? actTekst(e).toLowerCase() : "";
-  const lijst = ACT.filter(a => iso(a.d) === iso(e.d) && a.tekst.toLowerCase() !== sk).map(a => ({ x: a.tekst, t: a.tijd }));
+  const lijst = ACT.filter(a => a.d <= e.d && e.d <= a.eind && a.tekst.toLowerCase() !== sk).map(a => ({ x: a.tekst + (a.loc ? " (" + a.loc + ")" : ""), t: tijdOpDag(a, e.d) }));
   if (e.act) lijst.unshift({ x: actTekst(e), t: "" });
   return lijst;
 }
+// Tijd van een activiteit op één bepaalde dag (voor de kipavond-weergave)
+function tijdOpDag(a, d) {
+  if (a.heel) return "hele dag";
+  const begin = iso(a.d) === iso(d), eind = iso(a.eind) === iso(d);
+  if (begin && eind) return a.tijd + (a.tijd && a.eindtijd ? "–" + a.eindtijd : "");
+  if (begin) return a.tijd ? "vanaf " + a.tijd : "";
+  if (eind) return a.eindtijd ? "tot " + a.eindtijd : "";
+  return "";
+}
+// Wanneer-tekst van een activiteit: "20 december · 14:00–17:00", "20 – 22 dec · hele dag", "20 dec 14:00 – 21 dec 12:00"
+function actWanneer(a) {
+  const zelfde = iso(a.d) === iso(a.eind);
+  if (zelfde) return a.d.getDate() + " " + MNDL[a.d.getMonth()] + (a.heel ? " · hele dag" : a.tijd ? " · " + a.tijd + (a.eindtijd ? "–" + a.eindtijd : "") : "");
+  if (a.heel || (!a.tijd && !a.eindtijd)) {
+    const van = a.d.getMonth() === a.eind.getMonth() && a.d.getFullYear() === a.eind.getFullYear() ? String(a.d.getDate()) : kortD(a.d);
+    return van + " – " + kortD(a.eind) + (a.heel ? " · hele dag" : "");
+  }
+  return kortD(a.d) + (a.tijd ? " " + a.tijd : "") + " – " + kortD(a.eind) + (a.eindtijd ? " " + a.eindtijd : "");
+}
 function komendeActiviteiten() {
-  const lijst = ACT.filter(a => a.d >= vandaag).map(a => ({ d: a.d, tijd: a.tijd, tekst: a.tekst, door: a.door, eigen: true, ref: a }));
+  const lijst = ACT.filter(a => a.eind >= vandaag).map(a => ({ d: a.d, eind: a.eind, heel: a.heel, tijd: a.tijd, eindtijd: a.eindtijd, loc: a.loc, tekst: a.tekst, door: a.door, eigen: true, ref: a }));
   DATA.filter(r => r.d >= vandaag && r.act).forEach(r => {
     const tekst = actTekst(r);
-    if (!lijst.some(a => a.d.getTime() === r.d.getTime() && a.tekst.toLowerCase() === tekst.toLowerCase())) lijst.push({ d: r.d, tijd: "", tekst, door: "", eigen: false });
+    if (!lijst.some(a => a.d.getTime() === r.d.getTime() && a.tekst.toLowerCase() === tekst.toLowerCase())) lijst.push({ d: r.d, eind: r.d, tijd: "", eindtijd: "", loc: "", tekst, door: "", eigen: false });
   });
   return lijst.sort((a, b) => (a.d - b.d) || (a.tijd || "99:99").localeCompare(b.tijd || "99:99"));
 }
@@ -809,7 +839,7 @@ function viewAct() {
   const g = el("div", "groep"); const k = el("div", "gk", "Komende activiteiten"); k.append(el("i", null, String(acts.length))); g.append(k);
   acts.forEach(a => {
     const r = el("div", "rijkaart"); const n = el("div", "n", a.tekst);
-    n.append(el("small", null, a.d.getDate() + " " + MNDL[a.d.getMonth()] + (a.tijd ? " · " + a.tijd : "") + (a.door ? " · door " + a.door : ""))); r.append(n);
+    n.append(el("small", null, actWanneer(a) + (a.loc ? " · " + a.loc : "") + (a.door ? " · door " + a.door : ""))); r.append(n);
     if (a.eigen && KAN_WIJZIGEN && IK && (!a.door || a.door === IK || IK === "Sjon")) { const x = el("button", "del", "Verwijder"); x.onclick = () => verwijderAct(a.ref, x); r.append(x); }
     g.append(r);
   });
@@ -818,13 +848,26 @@ function viewAct() {
   if (KAN_WIJZIGEN) {
     const f = el("div", "groep"); f.append(el("div", "gk", "Activiteit aanmelden"));
     const form = el("form", "act");
-    form.innerHTML = '<div class="rij"><input id="a-d" type="date" aria-label="Datum"><input id="a-t" type="time" aria-label="Tijd (optioneel)"></div><input id="a-x" type="text" maxlength="120" placeholder="Wat gaan we doen?" aria-label="Activiteit"><button class="knop" type="submit">Aanmelden</button>';
-    $("#main"); form.querySelector("#a-d").min = iso(vandaag);
+    form.innerHTML = '<input id="a-x" type="text" maxlength="120" placeholder="Naam activiteit" aria-label="Naam activiteit">'
+      + '<input id="a-l" type="text" maxlength="120" placeholder="Locatie (optioneel)" aria-label="Locatie">'
+      + '<label class="vink"><input id="a-h" type="checkbox"> Hele dag</label>'
+      + '<div class="lab">Begin</div><div class="rij"><input id="a-d" type="date" aria-label="Begindatum"><input id="a-t" type="time" aria-label="Begintijd"></div>'
+      + '<div class="lab">Einde</div><div class="rij"><input id="a-e" type="date" aria-label="Einddatum"><input id="a-et" type="time" aria-label="Eindtijd"></div>'
+      + '<button class="knop" type="submit">Aanmelden</button>';
+    const q = s => form.querySelector(s), dIn = q("#a-d"), eIn = q("#a-e"), hIn = q("#a-h");
+    dIn.min = iso(vandaag); eIn.min = iso(vandaag);
+    let eindZelf = false; // einddatum volgt de begindatum tot iemand hem zelf aanpast
+    dIn.onchange = () => { eIn.min = dIn.value || iso(vandaag); if (!eindZelf || !eIn.value || eIn.value < dIn.value) { eIn.value = dIn.value; eindZelf = false; } };
+    eIn.onchange = () => { eindZelf = !!eIn.value && eIn.value !== dIn.value; };
+    hIn.onchange = () => form.classList.toggle("heel", hIn.checked);
     form.onsubmit = async ev => {
       ev.preventDefault(); if (!vraagLogin()) return;
-      const x = form.querySelector("#a-x").value.trim(), d = form.querySelector("#a-d").value;
-      if (!x || !d) return toast("Vul een datum en een activiteit in");
-      const j = await stuur({ actie: "activiteit", datum: d, tijd: form.querySelector("#a-t").value || "", tekst: x }, form.querySelector("button"));
+      const x = q("#a-x").value.trim(), d = dIn.value, heel = hIn.checked;
+      const e = eIn.value || d, t = heel ? "" : q("#a-t").value || "", et = heel ? "" : q("#a-et").value || "";
+      if (!x || !d) return toast("Vul een naam en een begindatum in");
+      if (e < d) return toast("De einddatum ligt voor de begindatum");
+      if (e === d && t && et && et < t) return toast("De eindtijd ligt voor de begintijd");
+      const j = await stuur({ actie: "activiteit", datum: d, tijd: t, einddatum: e, eindtijd: et, heledag: heel ? "ja" : "", locatie: q("#a-l").value.trim(), tekst: x }, form.querySelector("button[type=submit]"));
       if (j) { ACT = leesAct(j.activiteiten); toast("Activiteit aangemeld"); render(); }
     };
     f.append(form); m.append(f);
@@ -1145,7 +1188,7 @@ $("#kip").onclick = e => {
 document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - laatsteLaad > 60000) laden(); });
 
 // Automatisch vernieuwen bij een nieuwe versie (BUILD ophogen bij elke update)
-const BUILD = "2026-12-14e";
+const BUILD = "2026-12-14f";
 (async () => {
   try {
     const r = await fetch("index.html?nocache=" + Date.now(), { cache: "no-store" });
