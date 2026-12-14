@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f3f3f1" media="(prefers-color-scheme: light)">
+<meta name="color-scheme" content="dark light">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="64x64" href="../favicon-64.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kip WK">
+<title>Kipclub WK Darts</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&display=swap">
+<style>
+/* Zelfde thema als de Kipclub-app: donker eerst, kimonoblauw accent, zacht donkerrood uit het logo. */
+:root{--merk:#4a1e29;--opmerk:#ffe8e9;--blauwmerk:#3d93f0;--bg:#121212;--kaart:#1e1e1f;--kop:#2a2a2b;--lijn:#2c2c2e;--tekst:#f4f4f4;--zacht:#9a9aa0;--groen:#3fd45f;--opgroen:#06210d;--rood:#ff6b61;--rood-bg:#3b1f1d;--kip:#f2b631;color-scheme:dark}
+@media (prefers-color-scheme:light){:root{--merk:#f8dedd;--opmerk:#4a1420;--blauwmerk:#0e6fc9;--bg:#f3f3f1;--kaart:#fff;--kop:#ebebe8;--lijn:#e2e2de;--tekst:#141414;--zacht:#6b6b70;--groen:#1ea84a;--opgroen:#fff;--rood:#d4372d;--rood-bg:#fbe4e1;--kip:#d99a14;color-scheme:light}}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--tekst);font-family:Figtree,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px}
+*{box-sizing:border-box}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+button:focus-visible{outline:2px solid var(--blauwmerk);outline-offset:2px}
+.app{max-width:480px;margin:0 auto;height:100vh;height:100dvh;display:flex;flex-direction:column;position:relative}
+header{padding:max(14px,env(safe-area-inset-top,0px)) 16px 0;display:flex;align-items:center;gap:12px}
+.logo{width:46px;height:46px;border-radius:50%;background:var(--merk);color:var(--opmerk);display:grid;place-items:center;flex:none}
+.logo svg{width:28px;height:28px}
+header .t{flex:1;min-width:0}
+header b{font-size:22px;font-weight:800;letter-spacing:-.03em;display:block;line-height:1.05}
+header span{font-size:12px;color:var(--zacht)}
+.leden{display:flex;gap:6px;padding:12px 16px 2px;overflow-x:auto;scrollbar-width:none}
+.leden::-webkit-scrollbar{display:none}
+.lid{display:flex;align-items:center;gap:6px;padding:4px 11px 4px 4px;border-radius:999px;background:var(--kaart);font-weight:700;font-size:13px;flex:none;border:2px solid transparent}
+.lid img{width:24px;height:24px;border-radius:50%;display:block}
+.lid[aria-pressed="true"]{border-color:var(--c)}
+.lid.alle{padding:6px 12px}
+main{flex:1;overflow-y:auto;padding:10px 12px 18px}
+.dagen{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
+.dagen::-webkit-scrollbar{display:none}
+.dagen button{flex:none;background:var(--kaart);border-radius:14px;padding:7px 10px;text-align:center;min-width:52px;font-weight:700;color:var(--zacht)}
+.dagen button small{display:block;font-size:11px;font-weight:700;text-transform:uppercase}
+.dagen button b{display:block;font-size:18px;color:var(--tekst)}
+.dagen button[aria-pressed="true"]{background:var(--blauwmerk);color:#fff}.dagen button[aria-pressed="true"] b{color:#fff}
+.groep{background:var(--kaart);border-radius:20px;overflow:hidden;margin-bottom:12px}
+.gk{background:var(--kop);padding:11px 14px;font-weight:800;font-size:14px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.gk i{font-style:normal;color:var(--zacht);font-size:12px;font-weight:700}
+.wed{display:block;width:100%;text-align:left;padding:11px 14px;border-top:1px solid var(--lijn)}
+.wed:first-of-type{border-top:0}
+.wed .boven{display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:var(--zacht);margin-bottom:6px}
+.chip{background:var(--kop);border-radius:999px;padding:2px 8px;font-size:11px;font-weight:800}
+.chip.live{background:var(--rood);color:#fff}
+.sp{display:grid;grid-template-columns:minmax(0,1fr) auto 40px;align-items:center;gap:8px;padding:3px 0}
+.sp .nm{font-weight:600;min-width:0;display:flex;align-items:center;gap:6px}
+.sp .nm span.naam{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sp .nm small{color:var(--zacht);font-weight:700;font-size:11px}
+.sp.win .nm{font-weight:800}
+.sp.uit .nm span.naam{color:var(--zacht)}
+.sp .av{color:var(--zacht);font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
+.sp .sc{text-align:center;font-weight:800;font-size:17px;font-variant-numeric:tabular-nums;background:var(--kop);border-radius:8px;padding:2px 0}
+.sp.win .sc{background:var(--blauwmerk);color:#fff}
+.sp .sc:empty{background:none}
+.vl{font-size:15px;line-height:1;flex:none}
+.dots{display:inline-flex;gap:3px;flex:none}
+.dots i{width:9px;height:9px;border-radius:50%;display:block}
+.mark{box-shadow:inset 3px 0 0 var(--c)}
+.extra{display:none;margin-top:8px;border-top:1px dashed var(--lijn);padding-top:8px}
+.wed.open .extra{display:block}
+.extra table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.extra td{padding:3px 0;text-align:center;font-weight:700}
+.extra td:nth-child(2){color:var(--zacht);font-weight:600;font-size:12px}
+.extra td.best{color:var(--blauwmerk)}
+.leeg{color:var(--zacht);text-align:center;font-weight:700;padding:28px 12px}
+.seg{display:flex;background:var(--kaart);border-radius:999px;padding:4px;margin-bottom:12px;overflow-x:auto;scrollbar-width:none}
+.seg::-webkit-scrollbar{display:none}
+.seg button{flex:1;padding:8px 10px;border-radius:999px;font-weight:700;color:var(--zacht);font-size:13px;white-space:nowrap}
+.seg button[aria-pressed="true"]{background:var(--kop);color:var(--tekst)}
+.tegels{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.tegel{background:var(--kaart);border-radius:20px;padding:14px 16px}
+.tegel b{font-size:38px;font-weight:800;letter-spacing:-.04em;display:block;line-height:1.05;font-variant-numeric:tabular-nums}
+.tegel span{font-size:13px;font-weight:700;color:var(--zacht)}
+.tegel.fish{background:var(--merk);color:var(--opmerk)}.tegel.fish span{color:inherit;opacity:.8}
+.tegel.negen{background:var(--blauwmerk);color:#fff}.tegel.negen span{color:inherit;opacity:.85}
+.rij{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 14px;border-top:1px solid var(--lijn);font-weight:600;width:100%;text-align:left}
+.rij:first-of-type{border-top:0}
+.rij .nr{color:var(--zacht);font-weight:700;font-size:13px}
+.rij .n{min-width:0;display:flex;align-items:center;gap:6px}
+.rij .n span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rij .n small{color:var(--zacht);font-weight:500;font-size:12px;display:block}
+.rij .w{font-weight:800;font-variant-numeric:tabular-nums}
+.voet{color:var(--zacht);font-size:12px;text-align:center;padding:6px 8px 2px;line-height:1.5}
+.voet a{color:inherit}
+.team{background:var(--kaart);border-radius:20px;margin-bottom:12px;overflow:hidden}
+.team .tk{display:flex;align-items:center;gap:12px;padding:12px 14px;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 28%,transparent),transparent)}
+.team .tk img{width:44px;height:44px;border-radius:50%}
+.team .tk b{font-size:19px;font-weight:800;display:block}
+.team .tk small{color:var(--zacht);font-weight:600;font-size:12px}
+.team .cijf{margin-left:auto;text-align:right;font-weight:800;font-size:22px;font-variant-numeric:tabular-nums}
+.team .cijf small{display:block;font-size:11px}
+.team ul{list-style:none;margin:0;padding:4px 14px 10px;display:grid;grid-template-columns:1fr 1fr;gap:2px 12px}
+.team li{font-size:13px;font-weight:600;padding:4px 0;display:flex;gap:6px;align-items:center;min-width:0}
+.team li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.team li.uit{color:var(--zacht);text-decoration:line-through}
+.team li .cat{font-size:10px;font-weight:800;background:var(--kop);color:var(--zacht);border-radius:4px;padding:1px 5px;flex:none}
+.team li em{font-style:normal;font-weight:800;color:var(--groen);margin-left:auto;font-size:12px}
+.team li.uit em{color:var(--zacht)}
+.team li .cap{font-size:10px;font-weight:800;background:var(--kip);color:#111;border-radius:4px;padding:0 4px;flex:none}
+.br .wed{padding:9px 14px}
+nav.onder{display:flex;border-top:1px solid var(--lijn);background:var(--kaart);padding:8px 6px calc(8px + env(safe-area-inset-bottom,0px))}
+nav.onder button{flex:1;text-align:center;font-size:11px;font-weight:700;color:var(--zacht);display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 0}
+nav.onder svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav.onder button[aria-current="page"]{color:var(--blauwmerk)}
+#blad{position:absolute;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;z-index:5}
+#blad.zie{display:flex}
+#blad .in{background:var(--bg);width:100%;max-height:85%;overflow-y:auto;border-radius:22px 22px 0 0;padding:16px 12px calc(16px + env(safe-area-inset-bottom,0px))}
+#blad h2{margin:2px 4px 2px;font-size:24px;letter-spacing:-.03em}
+#blad .sub{color:var(--zacht);font-weight:600;margin:0 4px 12px;font-size:13px}
+.sluit{float:right;background:var(--kaart);border-radius:999px;padding:6px 12px;font-weight:700;font-size:13px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></svg></div>
+    <div class="t"><b>WK Darts</b><span id="bijgewerkt">Kipclub · laden…</span></div>
+  </header>
+  <div class="leden" id="leden"></div>
+  <main id="main"></main>
+  <nav class="onder" id="nav">
+    <button data-v="dag" aria-current="page"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Programma</button>
+    <button data-v="schema"><svg viewBox="0 0 24 24"><path d="M3 5h5v4H3zM3 15h5v4H3zM8 7h3v10H8M11 12h4M15 10h6v4h-6z"/></svg>Schema</button>
+    <button data-v="tellers"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/></svg>Tellers</button>
+    <button data-v="teams"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.3-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14.6c2.8-.3 5 1.3 5.6 4.4"/></svg>Teams</button>
+  </nav>
+  <div id="blad" role="dialog" aria-modal="true"><div class="in" id="bladin"></div></div>
+</div>
+<script>
+const BUILD = "2026-12-14a";
+const LEDEN = ["Arie", "Ger", "Sjon", "Jochem", "Wop"];
+const KLEUR = { Arie: "#ef5a5a", Ger: "#e9b23a", Sjon: "#3fbf6a", Jochem: "#4aa3ff", Wop: "#a98bf5" };
+const SCORITO = "https://www.scorito.com/dartsmanager/ranking/317/1342890";
+const DAGNAAM = ["zo", "ma", "di", "wo", "do", "vr", "za"];
+const MAAND = ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
+const VLAG = { "gb-eng": "🏴󠁧󠁢󠁥󠁮󠁧󠁿", "gb-sct": "🏴󠁧󠁢󠁳󠁣󠁴󠁿", "gb-wls": "🏴󠁧󠁢󠁷󠁬󠁳󠁿", "gb-nir": "🇬🇧" };
+const vlag = f => !f ? "" : VLAG[f] || (f.length === 2 ? String.fromCodePoint(...[...f.toUpperCase()].map(c => 127397 + c.charCodeAt(0))) : "");
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const $ = s => document.querySelector(s);
+
+let D = null, T = { teams: {} }, view = "dag", dag = null, ronde = 1, kies = localStorage.getItem("wk_lid") || "";
+const R = {}; // r1-positie per speler
+
+function vandaag() { return new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Amsterdam" }).format(new Date()); }
+function wieHeeft(id) { return LEDEN.filter(l => (T.teams[l] || []).includes(id)); }
+function dots(id) { const w = wieHeeft(id); return w.length ? `<span class="dots" title="${w.join(", ")}">${w.map(l => `<i style="background:${KLEUR[l]}"></i>`).join("")}</span>` : ""; }
+function naam(id) { const p = D.players[id]; return p ? p.n : "?"; }
+function kort(id) { const n = naam(id).split(" "); return n.length > 1 ? n[0][0] + ". " + n.slice(1).join(" ") : n[0]; }
+
+// Alle wedstrijden per ronde, ook die nog niet bekend zijn (dan met de winnaars uit de vorige ronde).
+function bouwSchema() {
+  const M = {};
+  D.matches.forEach(m => M[m.r + ":" + m.i] = m);
+  const S = [];
+  for (let r = 1; r <= 7; r++) {
+    const n = 64 >> (r - 1);
+    for (let i = 0; i < n; i++) {
+      let m = M[r + ":" + i];
+      if (r > 1) {
+        const v1 = S.find(x => x.r === r - 1 && x.i === 2 * i), v2 = S.find(x => x.r === r - 1 && x.i === 2 * i + 1);
+        const a = winnaar(v1), b = winnaar(v2);
+        m = Object.assign({ r, i }, m || {});
+        if (!m.a) m.a = a; if (!m.b) m.b = b;
+        m.va = v1; m.vb = v2;
+      }
+      S.push(m);
+    }
+  }
+  return S;
+}
+function winnaar(m) {
+  if (!m || m.live || m.sa === undefined) return null;
+  const bo = D.rondes[m.r - 1].bo, nodig = (bo + 1) / 2;
+  return m.sa >= nodig ? m.a : m.sb >= nodig ? m.b : null;
+}
+let SCHEMA = [];
+function uitgeschakeld(id) { return SCHEMA.some(m => (m.a === id || m.b === id) && winnaar(m) && winnaar(m) !== id); }
+
+function spelerRij(m, kant) {
+  const id = m[kant], s = kant === "a" ? m.sa : m.sb, x = kant === "a" ? m.xa : m.xb;
+  const w = winnaar(m);
+  if (!id) {
+    const v = kant === "a" ? m.va : m.vb;
+    const t = v && v.a && v.b ? `${kort(v.a)} / ${kort(v.b)}` : "Nog niet bekend";
+    return `<div class="sp uit"><div class="nm"><span class="naam">${esc(t)}</span></div><span></span><span></span></div>`;
+  }
+  const p = D.players[id];
+  const mk = kies && wieHeeft(id).includes(kies);
+  return `<div class="sp ${w === id ? "win" : w ? "uit" : ""}" ${mk ? `style="--c:${KLEUR[kies]}"` : ""}>
+    <div class="nm ${mk ? "mark" : ""}" ${mk ? 'style="padding-left:8px;margin-left:-8px"' : ""}><span class="vl">${vlag(p.f)}</span><span class="naam">${esc(p.n)}</span>${p.s ? `<small>(${p.s})</small>` : ""}${dots(id)}</div>
+    <span class="av">${x ? x.avg.toFixed(2).replace(".", ",") : ""}</span>
+    <span class="sc">${s ?? ""}</span></div>`;
+}
+function statsTabel(m) {
+  if (!m.xa) return "";
+  const rij = (lab, k, fmt = v => v, laag) => {
+    const a = m.xa[k], b = m.xb[k];
+    return `<tr><td class="${a > b ? "best" : ""}">${fmt(a)}</td><td>${lab}</td><td class="${b > a ? "best" : ""}">${fmt(b)}</td></tr>`;
+  };
+  const kom = v => String(v).replace(".", ",");
+  return `<div class="extra"><table>
+    ${rij("Gemiddelde", "avg", v => v.toFixed(2).replace(".", ","))}${rij("180's", "t180")}${rij("140+", "t140")}${rij("100+ scores", "t100")}${rij("Hoogste finish", "hf")}${rij("Finish %", "co", v => kom(v) + "%")}
+  </table>${m.nine ? `<p style="margin:8px 0 0;font-weight:800;color:var(--blauwmerk)">Negendarter!</p>` : ""}</div>`;
+}
+function wedKaart(m, metDatum) {
+  const rd = D.rondes[m.r - 1];
+  const status = m.live ? `<span class="chip live">LIVE</span>` : "";
+  const wanneer = m.d ? (metDatum ? datumKort(m.d) + " · " : "") + (m.t || "") : "";
+  return `<button class="wed" data-open>
+    <div class="boven"><span>${esc(wanneer)} ${status}</span><span class="chip">${rd.k}${m.r === 1 || m.r === 2 ? " · Bo" + rd.bo : " · Bo" + rd.bo}</span></div>
+    ${spelerRij(m, "a")}${spelerRij(m, "b")}${statsTabel(m)}</button>`;
+}
+function datumKort(d) { const x = new Date(d + "T12:00:00"); return `${DAGNAAM[x.getDay()]} ${x.getDate()} ${MAAND[x.getMonth()]}`; }
+
+function toonDag() {
+  const ds = [...new Set(SCHEMA.filter(m => m.d).map(m => m.d))].sort();
+  if (!dag) { const v = vandaag(); dag = ds.find(d => d >= v) || ds[ds.length - 1]; }
+  let h = `<div class="dagen" id="dagen">${ds.map(d => { const x = new Date(d + "T12:00:00"); return `<button data-dag="${d}" aria-pressed="${d === dag}"><small>${d === vandaag() ? "nu" : DAGNAAM[x.getDay()]}</small><b>${x.getDate()}</b><small>${MAAND[x.getMonth()]}</small></button>`; }).join("")}</div>`;
+  const lijst = SCHEMA.filter(m => m.d === dag).sort((a, b) => (a.t || "").localeCompare(b.t || ""));
+  const mid = lijst.filter(m => (m.t || "") < "18:00"), avond = lijst.filter(m => (m.t || "") >= "18:00");
+  for (const [titel, l] of [["Middagsessie", mid], ["Avondsessie", avond]]) {
+    if (l.length) h += `<div class="groep"><div class="gk">${titel}<i>${datumKort(dag)}</i></div>${l.map(m => wedKaart(m)).join("")}</div>`;
+  }
+  if (!lijst.length) h += `<div class="leeg">Nog geen wedstrijden bekend voor deze dag.</div>`;
+  h += `<p class="voet">Tik op een wedstrijd voor de statistieken. Gekleurde bolletjes laten zien wie van de Kipclub de darter in zijn Scorito-team heeft.</p>`;
+  $("#main").innerHTML = h;
+  const act = document.querySelector('#dagen [aria-pressed="true"]'); if (act) act.scrollIntoView({ inline: "center", block: "nearest" });
+}
+
+function toonSchema() {
+  let h = `<div class="seg">${D.rondes.map(r => `<button data-ronde="${r.r}" aria-pressed="${r.r === ronde}">${r.k}</button>`).join("")}</div>`;
+  const rd = D.rondes[ronde - 1];
+  const l = SCHEMA.filter(m => m.r === ronde);
+  const per = Math.max(1, l.length / 4);
+  if (ronde <= 4) {
+    for (let k = 0; k < 4; k++) {
+      const deel = l.slice(k * per, (k + 1) * per);
+      h += `<div class="groep br"><div class="gk">${rd.n} · kwart ${k + 1}<i>${rd.d} · best of ${rd.bo}</i></div>${deel.map(m => wedKaart(m, true)).join("")}</div>`;
+    }
+  } else {
+    h += `<div class="groep br"><div class="gk">${rd.n}<i>${rd.d} · best of ${rd.bo}</i></div>${l.map(m => wedKaart(m, true)).join("")}</div>`;
+  }
+  $("#main").innerHTML = h;
+}
+
+function spelerTotalen() {
+  const P = {};
+  for (const m of D.matches) for (const k of ["a", "b"]) {
+    const x = m["x" + k]; if (!x) continue;
+    const id = m[k]; const p = P[id] = P[id] || { id, w: 0, avg: 0, t180: 0, hf: 0 };
+    p.w++; p.avg += x.avg; p.t180 += x.t180; p.hf = Math.max(p.hf, x.hf);
+  }
+  Object.values(P).forEach(p => p.avg = p.avg / p.w);
+  return Object.values(P);
+}
+function finishes() {
+  const F = [];
+  for (const m of D.matches) for (const k of ["a", "b"]) { const x = m["x" + k]; if (x && x.hf >= 100) F.push({ id: m[k], tg: m[k === "a" ? "b" : "a"], hf: x.hf, d: m.d }); }
+  return F.sort((a, b) => b.hf - a.hf);
+}
+function toonTellers() {
+  const gespeeld = D.matches.filter(m => m.xa);
+  const som = k => gespeeld.reduce((s, m) => s + m.xa[k] + m.xb[k], 0);
+  const F = finishes();
+  const negen = []; D.matches.forEach(m => (m.nine || []).forEach(p => negen.push({ id: p === 1 ? m.a : m.b, tg: p === 1 ? m.b : m.a, d: m.d })));
+  const fish = F.filter(f => f.hf === 170);
+  const avg = gespeeld.length ? gespeeld.reduce((s, m) => s + m.xa.avg + m.xb.avg, 0) / (gespeeld.length * 2) : 0;
+  let h = `<div class="tegels">
+    <div class="tegel"><b>${som("t180")}</b><span>180's</span></div>
+    <div class="tegel fish"><b>${fish.length}</b><span>Big fish (170)</span></div>
+    <div class="tegel"><b>${F.length}</b><span>100+ finishes</span></div>
+    <div class="tegel negen"><b>${negen.length}</b><span>Negendarters</span></div>
+    <div class="tegel"><b>${avg.toFixed(2).replace(".", ",")}</b><span>Toernooigemiddelde</span></div>
+    <div class="tegel"><b>${gespeeld.length}</b><span>van de 127 gespeeld</span></div></div>`;
+  const rij = (i, id, sub, w) => `<button class="rij" data-speler="${id}"><span class="nr">${i}</span><span class="n"><span>${esc(naam(id))}${sub ? `<small>${esc(sub)}</small>` : ""}</span>${dots(id)}</span><span class="w">${w}</span></button>`;
+  if (negen.length) h += `<div class="groep"><div class="gk">Negendarters</div>${negen.map((f, i) => rij("🎯", f.id, "tegen " + naam(f.tg) + " · " + datumKort(f.d), "9")).join("")}</div>`;
+  h += `<div class="groep"><div class="gk">Big fish<i>170 uitgegooid</i></div>${fish.length ? fish.map((f, i) => rij(i + 1, f.id, "tegen " + naam(f.tg) + " · " + datumKort(f.d), "170")).join("") : `<div class="leeg">Nog geen big fish.</div>`}</div>`;
+  h += `<div class="groep"><div class="gk">100+ finishes<i>hoogste per speler per wedstrijd</i></div>${F.slice(0, 15).map((f, i) => rij(i + 1, f.id, "tegen " + naam(f.tg) + " · " + datumKort(f.d), f.hf)).join("")}</div>`;
+  const P = spelerTotalen();
+  h += `<div class="groep"><div class="gk">Meeste 180's</div>${P.sort((a, b) => b.t180 - a.t180 || b.avg - a.avg).slice(0, 15).map((p, i) => rij(i + 1, p.id, p.w + (p.w === 1 ? " wedstrijd" : " wedstrijden"), p.t180)).join("")}</div>`;
+  h += `<div class="groep"><div class="gk">Hoogste gemiddelde<i>per speler</i></div>${P.sort((a, b) => b.avg - a.avg).slice(0, 15).map((p, i) => rij(i + 1, p.id, p.w + (p.w === 1 ? " wedstrijd" : " wedstrijden"), p.avg.toFixed(2).replace(".", ","))).join("")}</div>`;
+  h += `<p class="voet">De bron geeft per speler per wedstrijd alleen de hoogste finish. Twee 100+ finishes van één speler in dezelfde wedstrijd tellen daardoor als één.</p>`;
+  $("#main").innerHTML = h;
+}
+
+// Scorito-punten die darter id voor lid oplevert; captain telt x3 (vanaf kwartfinale x4).
+function isCap(lid, id, r) { return (T.captains?.[lid] || {})[r] === id; }
+function punten(id, lid) {
+  const c = (T.categorie || {})[id]; if (!c || !T.punten) return 0;
+  return SCHEMA.filter(m => winnaar(m) === id).reduce((s, m) => s + (T.punten[m.r]?.[c] || 0) * (isCap(lid, id, m.r) ? (T.captainFactor?.[m.r] || 1) : 1), 0);
+}
+function huidigeRonde() { const open = SCHEMA.find(m => !winnaar(m)); return open ? open.r : 7; }
+function toonTeams() {
+  const P = {}; spelerTotalen().forEach(p => P[p.id] = p);
+  const rijen = LEDEN.map(l => {
+    const ids = T.teams[l] || [];
+    return { l, ids, in_: ids.filter(id => !uitgeschakeld(id)), pt: ids.reduce((s, id) => s + punten(id, l), 0), t180: ids.reduce((s, id) => s + (P[id]?.t180 || 0), 0) };
+  }).filter(t => t.ids.length).sort((a, b) => b.pt - a.pt);
+  let h = "";
+  if (!rijen.length) h += `<div class="leeg">Nog geen teams ingevuld.</div>`;
+  else h += `<div class="groep"><div class="gk">Stand King of the Kipclub<i>Scorito-punten</i></div>${rijen.map((t, i) => `<div class="rij"><span class="nr">${i + 1}</span><span class="n"><img src="../avatars/${t.l}.svg" alt="" style="width:24px;height:24px;border-radius:50%"><span>${t.l}<small>${t.in_.length} van ${t.ids.length} darters nog in</small></span></span><span class="w">${t.pt}</span></div>`).join("")}</div>`;
+  const volg = "ABCDEF";
+  for (const t of rijen) {
+    const lijst = [...t.ids].sort((a, b) => volg.indexOf(T.categorie?.[a]) - volg.indexOf(T.categorie?.[b]) || (D.players[a].s || 99) - (D.players[b].s || 99));
+    h += `<div class="team" style="--c:${KLEUR[t.l]}"><div class="tk"><img src="../avatars/${t.l}.svg" alt=""><div><b>${t.l}</b><small>${t.in_.length}/${t.ids.length} nog in · ${t.t180}× 180</small></div><div class="cijf">${t.pt}<small>punten</small></div></div>
+      <ul>${lijst.map(id => { const pt = punten(id, t.l), cap = isCap(t.l, id, huidigeRonde()); return `<li class="${uitgeschakeld(id) ? "uit" : ""}" data-speler="${id}"><b class="cat">${T.categorie?.[id] || ""}</b><span>${esc(kort(id))}</span>${cap ? '<b class="cap">C</b>' : ""}${pt ? `<em>+${pt}</em>` : ""}</li>`; }).join("")}</ul></div>`;
+  }
+  const alle = [...new Set(Object.values(T.teams).flat())];
+  alle.sort((a, b) => wieHeeft(b).length - wieHeeft(a).length || (D.players[a].s || 99) - (D.players[b].s || 99));
+  if (alle.length) h += `<div class="groep"><div class="gk">Wie heeft wie<i>${alle.length} darters gekozen</i></div>${alle.map(id => `<button class="rij" data-speler="${id}"><span class="nr">${wieHeeft(id).length}×</span><span class="n"><span style="${uitgeschakeld(id) ? "color:var(--zacht);text-decoration:line-through" : ""}">${esc(naam(id))}</span>${dots(id)}</span><span class="w" style="font-size:12px;color:var(--zacht)">${wieHeeft(id).join(", ")}</span></button>`).join("")}</div>`;
+  h += `<p class="voet">Teams uit de Scorito-subleague King of the Kipclub. Punten volgens de Scorito-telling per gewonnen wedstrijd. Een captain (C) telt pas mee zodra Scorito hem laat zien, dus pas als zijn wedstrijd begonnen is. De officiële stand staat op <a href="${SCORITO}" target="_blank" rel="noopener">Scorito</a>.</p>`;
+  $("#main").innerHTML = h;
+}
+
+function toonSpeler(id) {
+  const p = D.players[id]; if (!p) return;
+  const ms = SCHEMA.filter(m => m.a === id || m.b === id).filter(m => m.a && m.b);
+  const w = wieHeeft(id);
+  $("#bladin").innerHTML = `<button class="sluit" data-sluit>Sluiten</button><h2>${vlag(p.f)} ${esc(p.n)}</h2>
+    <p class="sub">${p.s ? "Geplaatst " + p.s + " · " : ""}${uitgeschakeld(id) ? "uitgeschakeld" : "nog in het toernooi"}${w.length ? " · in het team van " + w.join(", ") : ""}</p>
+    <div class="groep">${ms.map(m => wedKaart(m, true)).join("")}</div>`;
+  $("#blad").classList.add("zie");
+  $("#bladin").querySelectorAll(".wed").forEach(b => b.classList.add("open"));
+}
+
+function toonLeden() {
+  $("#leden").innerHTML = `<button class="lid alle" data-lid="" aria-pressed="${!kies}">Iedereen</button>` +
+    LEDEN.map(l => `<button class="lid" data-lid="${l}" style="--c:${KLEUR[l]}" aria-pressed="${kies === l}"><img src="../avatars/${l}.svg" alt="">${l}</button>`).join("");
+}
+function teken() {
+  toonLeden();
+  ({ dag: toonDag, schema: toonSchema, tellers: toonTellers, teams: toonTeams })[view]();
+  document.querySelectorAll("#nav button").forEach(b => b.dataset.v === view ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
+}
+
+document.addEventListener("click", e => {
+  const t = e.target.closest("button,li[data-speler]"); if (!t) { if (e.target.id === "blad") $("#blad").classList.remove("zie"); return; }
+  if (t.dataset.v) { view = t.dataset.v; $("#main").scrollTop = 0; teken(); }
+  else if (t.dataset.dag) { dag = t.dataset.dag; toonDag(); }
+  else if (t.dataset.ronde) { ronde = +t.dataset.ronde; toonSchema(); }
+  else if (t.dataset.lid !== undefined) { kies = t.dataset.lid; localStorage.setItem("wk_lid", kies); teken(); }
+  else if (t.dataset.speler) toonSpeler(t.dataset.speler);
+  else if (t.dataset.sluit !== undefined) $("#blad").classList.remove("zie");
+  else if (t.hasAttribute("data-open")) t.classList.toggle("open");
+});
+
+async function laad() {
+  try {
+    const v = "?t=" + Date.now();
+    const [d, t] = await Promise.all([fetch("data.json" + v).then(r => r.json()), fetch("teams.json" + v).then(r => r.ok ? r.json() : { teams: {} }).catch(() => ({ teams: {} }))]);
+    D = d; T = t;
+    localStorage.setItem("wk_cache", JSON.stringify([d, t]));
+  } catch (e) {
+    const c = localStorage.getItem("wk_cache"); if (!c) { $("#main").innerHTML = `<div class="leeg">Kon de gegevens niet laden.</div>`; return; }
+    [D, T] = JSON.parse(c);
+  }
+  SCHEMA = bouwSchema();
+  const u = new Date(D.updated);
+  $("#bijgewerkt").textContent = "Kipclub · bijgewerkt " + u.toLocaleString("nl-NL", { weekday: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Amsterdam" });
+  teken();
+}
+laad();
+document.addEventListener("visibilitychange", () => { if (!document.hidden) laad(); });
+setInterval(() => { if (!document.hidden) laad(); }, 5 * 60e3);
+</script>
+</body>
+</html>
