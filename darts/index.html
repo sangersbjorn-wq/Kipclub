@@ -111,6 +111,18 @@ main{flex:1;overflow-y:auto;padding:10px 12px 18px}
 .team li.uit em{color:var(--zacht)}
 .team li .cap{font-size:10px;font-weight:800;background:var(--kip);color:#111;border-radius:4px;padding:0 4px;flex:none}
 .br .wed{padding:9px 14px}
+.ptr{font-size:12px;font-weight:700;margin-top:6px;color:var(--zacht)}
+.ptr b{color:var(--tekst);font-weight:700}
+.cap{font-size:10px;font-weight:800;background:var(--kip);color:#111;border-radius:4px;padding:0 4px}
+.kies{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.kies button{padding:6px 12px;border-radius:999px;background:var(--kop);font-weight:700;font-size:13px;border:2px solid transparent}
+.kies button[aria-pressed="true"]{border-color:var(--c);color:var(--c)}
+.verg{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--lijn);margin-top:8px}
+.verg>div+div{border-left:1px solid var(--lijn)}
+.verg .vk{font-weight:800;font-size:13px;padding:10px 10px 4px;display:flex;justify-content:space-between}
+.verg .rij{grid-template-columns:16px minmax(0,1fr) auto;padding:8px 10px;gap:6px;font-size:13px}
+.grafiek{display:block;width:100%;height:auto;padding:8px 6px 4px}
+.grafiek text{font-size:10px;fill:var(--zacht);font-family:inherit;font-weight:600}
 nav.onder{display:flex;border-top:1px solid var(--lijn);background:var(--kaart);padding:8px 6px calc(8px + env(safe-area-inset-bottom,0px))}
 nav.onder button{flex:1;text-align:center;font-size:11px;font-weight:700;color:var(--zacht);display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 0}
 nav.onder svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -141,7 +153,7 @@ nav.onder button[aria-current="page"]{color:var(--blauwmerk)}
   <div id="blad" role="dialog" aria-modal="true"><div class="in" id="bladin"></div></div>
 </div>
 <script>
-const BUILD = "2026-12-14c";
+const BUILD = "2026-12-14d";
 const LEDEN = ["Arie", "Ger", "Sjon", "Jochem", "Wop"];
 const KLEUR = { Arie: "#ef5a5a", Ger: "#e9b23a", Sjon: "#3fbf6a", Jochem: "#4aa3ff", Wop: "#a98bf5" };
 const LIVE = "https://www.live-darts.com/nl/uitslagen/#ev-wk-darts-2027";
@@ -226,7 +238,20 @@ function wedKaart(m, metDatum) {
   const volg = m.d === vandaag() && m.a && m.b && !winnaar(m) ? `<a class="livelink" href="${LIVE}" target="_blank" rel="noopener">Volg live ↗</a>` : "";
   return `<div class="wed" data-open role="button" tabindex="0">
     <div class="boven"><span>${esc(wanneer)} ${status}${volg}</span><span class="chip">${rd.k}${m.r === 1 || m.r === 2 ? " · Bo" + rd.bo : " · Bo" + rd.bo}</span></div>
-    ${spelerRij(m, "a")}${spelerRij(m, "b")}${statsTabel(m)}</div>`;
+    ${spelerRij(m, "a")}${spelerRij(m, "b")}${puntenRegel(m)}${statsTabel(m)}</div>`;
+}
+// Scorito-punten die lid krijgt als darter id in ronde r wint.
+function winPunten(lid, id, r) {
+  const c = T.categorie?.[id];
+  if (!c || !T.punten || !(T.teams[lid] || []).includes(id)) return 0;
+  return (T.punten[r]?.[c] || 0) * (isCap(lid, id, r) ? (T.captainFactor?.[r] || 1) : 1);
+}
+function puntenRegel(m) {
+  if (!m.a || !m.b || !T.punten) return "";
+  const w = winnaar(m);
+  const wie = id => LEDEN.map(l => [l, winPunten(l, id, m.r)]).filter(x => x[1]);
+  const regel = (id, klaar) => { const l = wie(id); return l.length ? `<div class="ptr"><b>${esc(kort(id))} ${klaar ? "won" : "wint"}:</b> ${l.map(([n, p]) => `<span style="color:${KLEUR[n]}">${n} +${p}</span>`).join(" · ")}</div>` : ""; };
+  return w ? regel(w, true) : regel(m.a) + regel(m.b);
 }
 function datumKort(d) { const x = new Date(d + "T12:00:00"); return `${DAGNAAM[x.getDay()]} ${x.getDate()} ${MAAND[x.getMonth()]}`; }
 
@@ -236,6 +261,7 @@ function toonDag() {
   let h = `<div class="dagen" id="dagen">${ds.map(d => { const x = new Date(d + "T12:00:00"); return `<button data-dag="${d}" aria-pressed="${d === dag}"><small>${d === vandaag() ? "nu" : DAGNAAM[x.getDay()]}</small><b>${x.getDate()}</b><small>${MAAND[x.getMonth()]}</small></button>`; }).join("")}</div>`;
   const lijst = SCHEMA.filter(m => m.d === dag).sort((a, b) => (a.t || "").localeCompare(b.t || ""));
   const mid = lijst.filter(m => (m.t || "") < "18:00"), avond = lijst.filter(m => (m.t || "") >= "18:00");
+  if (kies && T.teams[kies]) h += voorJou(lijst);
   for (const [titel, l] of [["Middagsessie", mid], ["Avondsessie", avond]]) {
     if (l.length) h += `<div class="groep"><div class="gk">${titel}<i>${datumKort(dag)}</i></div>${l.map(m => wedKaart(m)).join("")}</div>`;
   }
@@ -243,6 +269,26 @@ function toonDag() {
   h += `<p class="voet">Tik op een wedstrijd voor de statistieken. Gekleurde bolletjes laten zien wie van de Kipclub de darter in zijn Scorito-team heeft.</p>`;
   $("#main").innerHTML = h;
   const act = document.querySelector('#dagen [aria-pressed="true"]'); if (act) act.scrollIntoView({ inline: "center", block: "nearest" });
+}
+
+function voorJou(lijst) {
+  const mijn = T.teams[kies];
+  const rijen = [];
+  let max = 0, binnen = 0;
+  for (const m of lijst) {
+    const ids = [m.a, m.b].filter(id => id && mijn.includes(id));
+    if (!ids.length) continue;
+    const w = winnaar(m);
+    const opties = ids.map(id => winPunten(kies, id, m.r));
+    if (w) binnen += winPunten(kies, w, m.r); else max += Math.max(...opties);
+    for (const id of ids) {
+      const tg = id === m.a ? m.b : m.a, p = winPunten(kies, id, m.r);
+      const uitslag = w ? (w === id ? `<span class="w" style="color:var(--groen)">+${p}</span>` : `<span class="w" style="color:var(--zacht)">0</span>`) : `<span class="w">+${p}</span>`;
+      rijen.push(`<button class="rij" data-speler="${id}"><span class="nr">${esc(m.t || "")}</span><span class="n"><span>${esc(naam(id))}${isCap(kies, id, m.r) ? ' <b class="cap">C</b>' : ""}<small>tegen ${esc(naam(tg))} · categorie ${T.categorie?.[id] || "?"}</small></span></span>${uitslag}</button>`);
+    }
+  }
+  const kop = `<div class="gk" style="background:color-mix(in srgb,${KLEUR[kies]} 30%,var(--kop))"><span>Voor ${kies} · ${datumKort(dag)}</span><i>${rijen.length ? (binnen ? binnen + " binnen" : "") + (binnen && max ? " · " : "") + (max ? "nog max +" + max : "") : ""}</i></div>`;
+  return `<div class="groep">${kop}${rijen.length ? rijen.join("") : `<div class="leeg" style="padding:16px">Geen darters van ${kies} op deze dag.</div>`}</div>`;
 }
 
 function toonSchema() {
@@ -317,6 +363,7 @@ function toonTeams() {
   let h = "";
   if (!rijen.length) h += `<div class="leeg">Nog geen teams ingevuld.</div>`;
   else h += `<div class="groep"><div class="gk">Stand King of the Kipclub<i>Scorito-punten</i></div>${rijen.map((t, i) => `<div class="rij"><span class="nr">${i + 1}</span><span class="n"><img src="../avatars/${t.l}.svg" alt="" style="width:24px;height:24px;border-radius:50%"><span>${t.l}<small>${t.in_.length} van ${t.ids.length} darters nog in</small></span></span><span class="w">${t.pt}</span></div>`).join("")}</div>`;
+  if (rijen.length) h += verloop() + vergelijk(rijen);
   const volg = "ABCDEF";
   for (const t of rijen) {
     const lijst = [...t.ids].sort((a, b) => volg.indexOf(T.categorie?.[a]) - volg.indexOf(T.categorie?.[b]) || (D.players[a].s || 99) - (D.players[b].s || 99));
@@ -328,6 +375,42 @@ function toonTeams() {
   if (alle.length) h += `<div class="groep"><div class="gk">Wie heeft wie<i>${alle.length} darters gekozen</i></div>${alle.map(id => `<button class="rij" data-speler="${id}"><span class="nr">${wieHeeft(id).length}×</span><span class="n"><span style="${uitgeschakeld(id) ? "color:var(--zacht);text-decoration:line-through" : ""}">${esc(naam(id))}</span>${dots(id)}</span><span class="w" style="font-size:12px;color:var(--zacht)">${wieHeeft(id).join(", ")}</span></button>`).join("")}</div>`;
   h += `<p class="voet">Teams uit de Scorito-subleague King of the Kipclub. Punten volgens de Scorito-telling per gewonnen wedstrijd. Een captain (C) telt pas mee zodra Scorito hem laat zien, dus pas als zijn wedstrijd begonnen is. De officiële stand staat op <a href="${SCORITO}" target="_blank" rel="noopener">Scorito</a>.</p>`;
   $("#main").innerHTML = h;
+}
+
+let vergA = "", vergB = "";
+function vergelijk(rijen) {
+  if (!vergA || !T.teams[vergA]) vergA = kies && T.teams[kies] ? kies : rijen[0].l;
+  if (!vergB || vergB === vergA || !T.teams[vergB]) vergB = rijen.find(t => t.l !== vergA).l;
+  const A = T.teams[vergA], B = T.teams[vergB];
+  const alleenA = A.filter(id => !B.includes(id)), alleenB = B.filter(id => !A.includes(id));
+  const kiezer = (sel, attr) => `<div class="kies">${LEDEN.filter(l => T.teams[l]).map(l => `<button data-${attr}="${l}" style="--c:${KLEUR[l]}" aria-pressed="${l === sel}">${l}</button>`).join("")}</div>`;
+  const lijst = (lid, ids) => ids.map(id => { const p = punten(id, lid); return `<button class="rij" data-speler="${id}"><span class="nr">${T.categorie?.[id] || ""}</span><span class="n"><span style="${uitgeschakeld(id) ? "color:var(--zacht);text-decoration:line-through" : ""}">${esc(naam(id))}</span></span><span class="w">${p ? "+" + p : ""}</span></button>`; }).join("") || `<div class="leeg" style="padding:12px">Geen</div>`;
+  const som = (lid, ids) => ids.reduce((s, id) => s + punten(id, lid), 0);
+  return `<div class="groep"><div class="gk">Vergelijken<i>${A.length - alleenA.length} darters hebben ze allebei</i></div>
+    <div style="padding:10px 14px 4px">${kiezer(vergA, "va")}<div style="text-align:center;color:var(--zacht);font-weight:700;font-size:12px;margin:6px 0">tegen</div>${kiezer(vergB, "vb")}</div>
+    <div class="verg"><div><div class="vk" style="color:${KLEUR[vergA]}">Alleen ${vergA} <b>+${som(vergA, alleenA)}</b></div>${lijst(vergA, alleenA)}</div>
+    <div><div class="vk" style="color:${KLEUR[vergB]}">Alleen ${vergB} <b>+${som(vergB, alleenB)}</b></div>${lijst(vergB, alleenB)}</div></div></div>`;
+}
+function verloop() {
+  const gespeeld = SCHEMA.filter(m => winnaar(m) && m.d).sort((a, b) => a.d.localeCompare(b.d));
+  const dagen = [...new Set(gespeeld.map(m => m.d))];
+  if (dagen.length < 2) return "";
+  const ld = LEDEN.filter(l => T.teams[l]);
+  const reeks = {};
+  for (const l of ld) { let s = 0; reeks[l] = dagen.map(d => { gespeeld.filter(m => m.d === d).forEach(m => s += winPunten(l, winnaar(m), m.r)); return s; }); }
+  const W = 360, H = 170, L = 30, R = 64, B = 22, Tp = 10;
+  const max = Math.max(10, ...Object.values(reeks).flat());
+  const x = i => L + (W - L - R) * i / (dagen.length - 1), y = v => Tp + (H - Tp - B) * (1 - v / max);
+  const stap = max > 400 ? 200 : max > 150 ? 100 : 50;
+  let g = "";
+  for (let v = 0; v <= max; v += stap) g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--lijn)"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+  dagen.forEach((d, i) => { if (dagen.length <= 8 || i % Math.ceil(dagen.length / 6) === 0 || i === dagen.length - 1) g += `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${new Date(d + "T12:00:00").getDate()}</text>`; });
+  // Labels rechts, uit elkaar geschoven als ze overlappen.
+  const eind = ld.map(l => ({ l, v: reeks[l][dagen.length - 1], y: y(reeks[l][dagen.length - 1]) })).sort((a, b) => a.y - b.y);
+  for (let i = 1; i < eind.length; i++) if (eind[i].y - eind[i - 1].y < 13) eind[i].y = eind[i - 1].y + 13;
+  const lijnen = ld.map(l => `<polyline fill="none" stroke="${KLEUR[l]}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="${reeks[l].map((v, i) => x(i) + "," + y(v)).join(" ")}"/><circle cx="${x(dagen.length - 1)}" cy="${y(reeks[l][dagen.length - 1])}" r="3.5" fill="${KLEUR[l]}"/>`).join("");
+  const labels = eind.map(e => `<text x="${W - R + 8}" y="${e.y + 4}" fill="${KLEUR[e.l]}" style="font-weight:800">${e.l} ${e.v}</text>`).join("");
+  return `<div class="groep"><div class="gk">Verloop van de stand<i>per dag, december</i></div><svg class="grafiek" viewBox="0 0 ${W} ${H}" role="img" aria-label="Verloop van de stand per dag">${g}${lijnen}${labels}</svg></div>`;
 }
 
 function toonSpeler(id) {
@@ -359,6 +442,8 @@ document.addEventListener("click", e => {
   else if (t.dataset.ronde) { ronde = +t.dataset.ronde; toonSchema(); }
   else if (t.dataset.lid !== undefined) { kies = t.dataset.lid; localStorage.setItem("wk_lid", kies); teken(); }
   else if (t.dataset.speler) toonSpeler(t.dataset.speler);
+  else if (t.dataset.va) { vergA = t.dataset.va; if (vergB === vergA) vergB = ""; toonTeams(); }
+  else if (t.dataset.vb) { vergB = t.dataset.vb; if (vergB === vergA) vergA = ""; toonTeams(); }
   else if (t.dataset.sluit !== undefined) $("#blad").classList.remove("zie");
   else if (t.hasAttribute("data-open")) t.classList.toggle("open");
 });
