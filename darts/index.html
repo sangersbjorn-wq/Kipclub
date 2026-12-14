@@ -36,6 +36,7 @@ header span{font-size:12px;color:var(--zacht)}
 .livelink{color:var(--blauwmerk);font-weight:800;text-decoration:none;margin-left:6px}
 .leden{display:flex;gap:6px;padding:12px 16px 2px;overflow-x:auto;scrollbar-width:none}
 .leden::-webkit-scrollbar{display:none}
+.leden[hidden]{display:none}
 .lid{display:flex;align-items:center;gap:6px;padding:4px 11px 4px 4px;border-radius:999px;background:var(--kaart);font-weight:700;font-size:13px;flex:none;border:2px solid transparent}
 .lid img{width:24px;height:24px;border-radius:50%;display:block}
 .lid[aria-pressed="true"]{border-color:var(--c)}
@@ -153,7 +154,7 @@ nav.onder button[aria-current="page"]{color:var(--blauwmerk)}
   <div id="blad" role="dialog" aria-modal="true"><div class="in" id="bladin"></div></div>
 </div>
 <script>
-const BUILD = "2026-12-14d";
+const BUILD = "2026-12-14e";
 const LEDEN = ["Arie", "Ger", "Sjon", "Jochem", "Wop"];
 const KLEUR = { Arie: "#ef5a5a", Ger: "#e9b23a", Sjon: "#3fbf6a", Jochem: "#4aa3ff", Wop: "#a98bf5" };
 const LIVE = "https://www.live-darts.com/nl/uitslagen/#ev-wk-darts-2027";
@@ -430,6 +431,7 @@ function toonLeden() {
 }
 function teken() {
   toonLeden();
+  $("#leden").hidden = view === "tellers" || view === "teams";
   ({ dag: toonDag, schema: toonSchema, tellers: toonTellers, teams: toonTeams })[view]();
   document.querySelectorAll("#nav button").forEach(b => b.dataset.v === view ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
 }
