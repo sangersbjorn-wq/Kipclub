@@ -1,9 +1,10 @@
-// Werkt darts/data.json bij met uitslagen, gemiddeldes en speeltijden van mastercaller.com.
+// Werkt darts/data.json bij met uitslagen, gemiddeldes en speeltijden van mastercaller.com (reserve: Wikipedia).
 // Draait elk half uur via .github/workflows/darts.yml. Geen externe pakketten nodig (Node 20+).
 // Extra statistieken (180's, finishes, negendarters) in xa/xb/nine blijven staan; die komen uit een andere bron.
 import fs from 'node:fs';
 
 const BRON = 'https://mastercaller.com/tournaments/pdc-world-championship/2027/results';
+const WIKI = 'https://en.wikipedia.org/w/index.php?title=2027_PDC_World_Darts_Championship&action=raw';
 const BESTAND = new URL('./data.json', import.meta.url);
 const UA = 'kipclub-darts/1.0 (+https://github.com/sangersbjorn-wq/kipclub)';
 const MAANDEN = { Jan: '01', Feb: '02', Mar: '03', Apr: '04', May: '05', Jun: '06', Jul: '07', Aug: '08', Sep: '09', Oct: '10', Nov: '11', Dec: '12' };
@@ -37,11 +38,65 @@ export function leesMastercaller(html) {
   return uit;
 }
 
+// Reservebron: het schema (Draw) op Wikipedia, met scores en gemiddeldes per wedstrijd.
+// Acht secties met RD1-RD4 (ronde 1 t/m 4) en daarna de Finals met RD1-RD3 (kwartfinale t/m finale).
+export function leesWikipedia(tekst) {
+  const begin = tekst.indexOf('===Finals==='), eind = tekst.indexOf('== Tournament statistics');
+  const draw = tekst.slice(begin, eind > begin ? eind : undefined);
+  const blokken = draw.split(/(?=\{\{8TeamBracket|\{\{#invoke:bracket)/).filter(b => b.startsWith('{{'));
+  const uit = [];
+  for (const b of blokken) {
+    const extra = b.startsWith('{{8TeamBracket') ? 4 : 0;
+    const team = {}, score = {};
+    for (const m of b.matchAll(/RD(\d)-team(\d+)\s*=[ \t]*([^\n]*?)[ \t]*(?=\|\s*RD\d|\n|$)/g)) {
+      const v = m[3];
+      const sjabloon = v.match(/\{\{PDCFlag\|([^}]*)\}\}/);
+      let n = '', avg = '';
+      if (sjabloon) {
+        const delen = sjabloon[1].split('|').map(x => x.trim());
+        n = (delen.find(x => x.startsWith('txt=')) || '').slice(4) || delen.find(x => x && !x.includes('=')) || '';
+        avg = (delen.find(x => x.startsWith('avg=')) || '').slice(4);
+      } else {
+        const link = v.match(/\[\[([^\]|]*)(?:\|([^\]]*))?\]\]/);
+        if (link) n = (link[2] || link[1]).replace(/\s*\(.*\)$/, '');
+      }
+      n = n.replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, '$1').trim();
+      team[m[1] + '-' + +m[2]] = { n: ontsnap(n), avg: /^\d/.test(avg) ? +avg : undefined };
+    }
+    for (const m of b.matchAll(/RD(\d)-score(\d+)\s*=[ \t]*(\d*)/g)) score[m[1] + '-' + +m[2]] = m[3];
+    for (const k of Object.keys(team)) {
+      const [rd, n] = k.split('-').map(Number);
+      if (n % 2 === 0) continue;
+      const x = team[k], y = team[rd + '-' + (n + 1)];
+      if (!y || !x.n || !y.n) continue;
+      const sa = score[k], sb = score[rd + '-' + (n + 1)];
+      uit.push({ r: rd + extra, sp: [x, y], sc: sa !== '' && sb !== '' && sa !== undefined && sb !== undefined ? [+sa, +sb] : [] });
+    }
+  }
+  return uit;
+}
+
+async function haal(url) {
+  const r = await fetch(url, { headers: { 'user-agent': UA } });
+  if (!r.ok) throw new Error(url + ' gaf ' + r.status);
+  return r.text();
+}
+
+async function leesBron() {
+  try {
+    const lijst = leesMastercaller(await haal(BRON));
+    if (lijst.length < 64) throw new Error('te weinig wedstrijden gevonden: ' + lijst.length);
+    return { lijst, bron: 'mastercaller.com' };
+  } catch (e) {
+    console.warn('mastercaller lukt niet, reserve Wikipedia:', e.message);
+    const lijst = leesWikipedia(await haal(WIKI));
+    if (lijst.length < 64) throw new Error('Wikipedia: te weinig wedstrijden gevonden: ' + lijst.length);
+    return { lijst, bron: 'wikipedia' };
+  }
+}
+
 async function main() {
-  const r = await fetch(BRON, { headers: { 'user-agent': UA } });
-  if (!r.ok) throw new Error('mastercaller gaf ' + r.status);
-  const lijst = leesMastercaller(await r.text());
-  if (lijst.length < 64) throw new Error('te weinig wedstrijden gevonden: ' + lijst.length);
+  const { lijst, bron } = await leesBron();
 
   const data = JSON.parse(fs.readFileSync(BESTAND, 'utf8'));
   const P = data.players;
@@ -78,9 +133,9 @@ async function main() {
   data.matches.sort((p, q) => p.r - q.r || p.i - q.i);
   const veranderd = JSON.stringify(data.matches) !== voorAlles;
   if (veranderd) data.updated = new Date().toISOString();
-  data.bron = 'mastercaller.com';
+  data.bron = bron;
   fs.writeFileSync(BESTAND, JSON.stringify(data));
-  console.log(`${lijst.length} wedstrijden gelezen, ${veranderd ? 'bijgewerkt' : 'niets nieuws'}`);
+  console.log(`${lijst.length} wedstrijden gelezen via ${bron}, ${veranderd ? 'bijgewerkt' : 'niets nieuws'}`);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) main().catch(e => { console.error(e); process.exit(1); });
