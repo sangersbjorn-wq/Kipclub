@@ -138,4 +138,4 @@ async function main() {
   console.log(`${lijst.length} wedstrijden gelezen via ${bron}, ${veranderd ? 'bijgewerkt' : 'niets nieuws'}`);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) main().catch(e => { console.error(e); process.exit(1); });
+if (import.meta.url === `file://${process.argv[1]}`) main().catch(e => { console.log("::warning::Bijwerken lukte niet: " + e.message); });
