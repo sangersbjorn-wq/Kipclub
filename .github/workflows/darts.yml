@@ -2,8 +2,8 @@ name: WK darts bijwerken
 # Leest elk half uur de uitslagen en gemiddeldes van mastercaller.com en werkt darts/data.json bij.
 on:
   schedule:
-    - cron: "7,37 * 11-31 12 *"
-    - cron: "7,37 * 1-4 1 *"
+    - cron: "5,35 * 11-31 12 *"
+    - cron: "5,35 * 1-4 1 *"
   workflow_dispatch:
 permissions:
   contents: write
