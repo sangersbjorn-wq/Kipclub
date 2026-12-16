@@ -19,7 +19,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node darts/probe.mjs || true
       - run: node darts/update.mjs
       - name: Opslaan als er iets veranderd is
         run: |

@@ -154,10 +154,10 @@ nav.onder button[aria-current="page"]{color:var(--blauwmerk)}
   <div id="blad" role="dialog" aria-modal="true"><div class="in" id="bladin"></div></div>
 </div>
 <script>
-const BUILD = "2026-12-14e";
+const BUILD = "2026-12-16a";
 const LEDEN = ["Arie", "Ger", "Sjon", "Jochem", "Wop"];
 const KLEUR = { Arie: "#ef5a5a", Ger: "#e9b23a", Sjon: "#3fbf6a", Jochem: "#4aa3ff", Wop: "#a98bf5" };
-const LIVE = "https://www.live-darts.com/nl/uitslagen/#ev-wk-darts-2027";
+const LIVE = "https://www.flashscore.nl/darts/wereld/pdc-world-championship/";
 const SCORITO = "https://www.scorito.com/dartsmanager/ranking/317/1342890";
 const DAGNAAM = ["zo", "ma", "di", "wo", "do", "vr", "za"];
 const MAAND = ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
@@ -236,7 +236,8 @@ function wedKaart(m, metDatum) {
   const rd = D.rondes[m.r - 1];
   const status = m.live ? `<span class="chip live">LIVE</span>` : "";
   const wanneer = m.d ? (metDatum ? datumKort(m.d) + " · " : "") + (m.t || "") : "";
-  const volg = m.d === vandaag() && m.a && m.b && !winnaar(m) ? `<a class="livelink" href="${LIVE}" target="_blank" rel="noopener">Volg live ↗</a>` : "";
+  const volg = m.d === vandaag() && m.a && m.b && !winnaar(m) ? `<a class="livelink" href="${LIVE}" target="_blank" rel="noopener">Volg live op Flashscore ↗</a>`
+    : winnaar(m) ? `<a class="livelink" href="${LIVE}" target="_blank" rel="noopener">Stats op Flashscore ↗</a>` : "";
   return `<div class="wed" data-open role="button" tabindex="0">
     <div class="boven"><span>${esc(wanneer)} ${status}${volg}</span><span class="chip">${rd.k}${m.r === 1 || m.r === 2 ? " · Bo" + rd.bo : " · Bo" + rd.bo}</span></div>
     ${spelerRij(m, "a")}${spelerRij(m, "b")}${puntenRegel(m)}${statsTabel(m)}</div>`;
