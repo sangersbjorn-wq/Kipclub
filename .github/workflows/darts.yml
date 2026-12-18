@@ -20,6 +20,10 @@ jobs:
         with:
           node-version: 22
       - run: node darts/update.mjs
+      - name: Tellers van Sportradar
+        run: node darts/sportradar.mjs
+        env:
+          SPORTRADAR_KEY: ${{ secrets.SPORTRADAR_KEY }}
       - name: Opslaan als er iets veranderd is
         run: |
           if git diff --quiet darts/data.json; then echo "Geen wijzigingen"; exit 0; fi
