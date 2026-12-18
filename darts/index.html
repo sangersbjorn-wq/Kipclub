@@ -154,7 +154,7 @@ nav.onder button[aria-current="page"]{color:var(--blauwmerk)}
   <div id="blad" role="dialog" aria-modal="true"><div class="in" id="bladin"></div></div>
 </div>
 <script>
-const BUILD = "2026-12-16a";
+const BUILD = "2026-12-18a";
 const LEDEN = ["Arie", "Ger", "Sjon", "Jochem", "Wop"];
 const KLEUR = { Arie: "#ef5a5a", Ger: "#e9b23a", Sjon: "#3fbf6a", Jochem: "#4aa3ff", Wop: "#a98bf5" };
 const LIVE = "https://www.flashscore.nl/darts/wereld/pdc-world-championship/";
@@ -360,16 +360,17 @@ function toonTeams() {
   const P = {}; spelerTotalen().forEach(p => P[p.id] = p);
   const rijen = LEDEN.map(l => {
     const ids = T.teams[l] || [];
-    return { l, ids, in_: ids.filter(id => !uitgeschakeld(id)), pt: ids.reduce((s, id) => s + punten(id, l), 0), t180: ids.reduce((s, id) => s + (P[id]?.t180 || 0), 0) };
+    const r = huidigeRonde(), inRonde = ids.filter(id => SCHEMA.some(m => m.r === r && (m.a === id || m.b === id)));
+    return { l, ids, r, inRonde, gesp: inRonde.filter(id => SCHEMA.some(m => m.r === r && (m.a === id || m.b === id) && winnaar(m))).length, in_: ids.filter(id => !uitgeschakeld(id)), pt: ids.reduce((s, id) => s + punten(id, l), 0), t180: ids.reduce((s, id) => s + (P[id]?.t180 || 0), 0) };
   }).filter(t => t.ids.length).sort((a, b) => b.pt - a.pt);
   let h = "";
   if (!rijen.length) h += `<div class="leeg">Nog geen teams ingevuld.</div>`;
-  else h += `<div class="groep"><div class="gk">Stand King of the Kipclub<i>Scorito-punten</i></div>${rijen.map((t, i) => `<div class="rij"><span class="nr">${i + 1}</span><span class="n"><img src="../avatars/${t.l}.svg" alt="" style="width:24px;height:24px;border-radius:50%"><span>${t.l}<small>${t.in_.length} van ${t.ids.length} darters nog in</small></span></span><span class="w">${t.pt}</span></div>`).join("")}</div>`;
+  else h += `<div class="groep"><div class="gk">Stand King of the Kipclub<i>Scorito-punten</i></div>${rijen.map((t, i) => `<div class="rij"><span class="nr">${i + 1}</span><span class="n"><img src="../avatars/${t.l}.svg" alt="" style="width:24px;height:24px;border-radius:50%"><span>${t.l}<small>${t.gesp} van ${t.inRonde.length} gespeeld in ronde ${t.r} · ${t.in_.length} nog in</small></span></span><span class="w">${t.pt}</span></div>`).join("")}</div>`;
   if (rijen.length) h += verloop() + vergelijk(rijen);
   const volg = "ABCDEF";
   for (const t of rijen) {
     const lijst = [...t.ids].sort((a, b) => volg.indexOf(T.categorie?.[a]) - volg.indexOf(T.categorie?.[b]) || (D.players[a].s || 99) - (D.players[b].s || 99));
-    h += `<div class="team" style="--c:${KLEUR[t.l]}"><div class="tk"><img src="../avatars/${t.l}.svg" alt=""><div><b>${t.l}</b><small>${t.in_.length}/${t.ids.length} nog in · ${t.t180}× 180</small></div><div class="cijf">${t.pt}<small>punten</small></div></div>
+    h += `<div class="team" style="--c:${KLEUR[t.l]}"><div class="tk"><img src="../avatars/${t.l}.svg" alt=""><div><b>${t.l}</b><small>${t.gesp}/${t.inRonde.length} gespeeld (R${t.r}) · ${t.in_.length}/${t.ids.length} nog in · ${t.t180}× 180</small></div><div class="cijf">${t.pt}<small>punten</small></div></div>
       <ul>${lijst.map(id => { const pt = punten(id, t.l), cap = isCap(t.l, id, huidigeRonde()); return `<li class="${uitgeschakeld(id) ? "uit" : ""}" data-speler="${id}"><b class="cat">${T.categorie?.[id] || ""}</b><span>${esc(kort(id))}</span>${cap ? '<b class="cap">C</b>' : ""}${pt ? `<em>+${pt}</em>` : ""}</li>`; }).join("")}</ul></div>`;
   }
   const alle = [...new Set(Object.values(T.teams).flat())];
