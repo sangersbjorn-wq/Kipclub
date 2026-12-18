@@ -5,6 +5,11 @@ on:
     - cron: "5,35 * 11-31 12 *"
     - cron: "5,35 * 1-4 1 *"
   workflow_dispatch:
+    inputs:
+      test:
+        description: Sportradar testen
+        type: boolean
+        default: false
 permissions:
   contents: write
 concurrency:
@@ -24,6 +29,7 @@ jobs:
         run: node darts/sportradar.mjs
         env:
           SPORTRADAR_KEY: ${{ secrets.SPORTRADAR_KEY }}
+          SR_TEST: ${{ inputs.test }}
       - name: Opslaan als er iets veranderd is
         run: |
           if git diff --quiet darts/data.json; then echo "Geen wijzigingen"; exit 0; fi

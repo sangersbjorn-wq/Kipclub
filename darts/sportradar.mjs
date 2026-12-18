@@ -27,7 +27,8 @@ async function main() {
   const data = JSON.parse(fs.readFileSync(BESTAND, 'utf8'));
   const gespeeld = data.matches.filter(m => m.sa != null && Math.max(m.sa, m.sb) > Math.min(m.sa, m.sb) && !m.live);
   const zonder = gespeeld.filter(m => m.xa?.t180 == null || m.xb?.t180 == null);
-  if (!zonder.length) { console.log('Alle gespeelde wedstrijden hebben al tellers'); return; }
+  const test = process.env.SR_TEST === 'true';
+  if (!zonder.length && !test) { console.log('Alle gespeelde wedstrijden hebben al tellers'); return; }
 
   if (!data.srSeason) {
     const s = await haal(`/competitions/${encodeURIComponent(WK)}/seasons.json`);
@@ -49,6 +50,13 @@ async function main() {
     if ((r.summaries || []).length < 100) break;
   }
 
+  if (test) {
+    const vb = alle.find(s => s.statistics?.totals?.competitors?.length === 2);
+    console.log('TEST seizoen', data.srSeason, 'wedstrijden', alle.length, 'met stats', alle.filter(s => s.statistics).length);
+    console.log('TEST voorbeeld', JSON.stringify(vb?.statistics?.totals?.competitors?.map(c => [c.name, c.statistics])));
+    console.log('TEST namen niet gevonden', alle.flatMap(s => (s.sport_event?.competitors || []).map(c => c.name)).filter(n => !vind(n)).join(' | '));
+    return;
+  }
   let n = 0;
   for (const s of alle) {
     if (!['closed', 'ended'].includes(s.sport_event_status?.status)) continue;
