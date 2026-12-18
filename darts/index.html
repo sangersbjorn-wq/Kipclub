@@ -86,7 +86,6 @@ main{flex:1;overflow-y:auto;padding:10px 12px 18px}
 .tegel b{font-size:38px;font-weight:800;letter-spacing:-.04em;display:block;line-height:1.05;font-variant-numeric:tabular-nums}
 .tegel span{font-size:13px;font-weight:700;color:var(--zacht)}
 .tegel.fish{background:var(--merk);color:var(--opmerk)}.tegel.fish span{color:inherit;opacity:.8}
-.tegel.negen{background:var(--blauwmerk);color:#fff}.tegel.negen span{color:inherit;opacity:.85}
 .rij{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 14px;border-top:1px solid var(--lijn);font-weight:600;width:100%;text-align:left}
 .rij:first-of-type{border-top:0}
 .rij .nr{color:var(--zacht);font-weight:700;font-size:13px}
@@ -154,7 +153,7 @@ nav.onder button[aria-current="page"]{color:var(--blauwmerk)}
   <div id="blad" role="dialog" aria-modal="true"><div class="in" id="bladin"></div></div>
 </div>
 <script>
-const BUILD = "2026-12-18a";
+const BUILD = "2026-12-18b";
 const LEDEN = ["Arie", "Ger", "Sjon", "Jochem", "Wop"];
 const KLEUR = { Arie: "#ef5a5a", Ger: "#e9b23a", Sjon: "#3fbf6a", Jochem: "#4aa3ff", Wop: "#a98bf5" };
 const LIVE = "https://www.flashscore.nl/darts/wereld/pdc-world-championship/";
@@ -335,7 +334,7 @@ function toonTellers() {
     <div class="tegel"><b>${som("t180")}</b><span>180's</span></div>
     <div class="tegel fish"><b>${fish.length}</b><span>Big fish (170)</span></div>
     <div class="tegel"><b>${F.length}</b><span>100+ finishes</span></div>
-    <div class="tegel negen"><b>${negen.length}</b><span>Negendarters</span></div>
+    <div class="tegel"><b>${negen.length}</b><span>Negendarters</span></div>
     <div class="tegel"><b>${avg.toFixed(2).replace(".", ",")}</b><span>Toernooigemiddelde</span></div>
     <div class="tegel"><b>${SCHEMA.filter(m => winnaar(m)).length}</b><span>van de 127 gespeeld</span></div></div>`;
   const rij = (i, id, sub, w) => `<button class="rij" data-speler="${id}"><span class="nr">${i}</span><span class="n"><span>${esc(naam(id))}${sub ? `<small>${esc(sub)}</small>` : ""}</span>${dots(id)}</span><span class="w">${w}</span></button>`;
