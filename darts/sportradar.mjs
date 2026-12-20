@@ -46,12 +46,18 @@ async function main() {
   const opAchternaam = n => { const a = slug(n).split('-').slice(1).join('-'); const k = Object.keys(data.players).filter(id => id.endsWith('-' + a)); return k.length === 1 ? k[0] : null; };
   const vind = n => zoek[slug(omdraaien(n))] || opAchternaam(omdraaien(n));
 
+  const alle = [];
+  for (let start = 0; start < 400; start += 100) {
+    const r = await haal(`/seasons/${encodeURIComponent(data.srSeason)}/summaries.json?start=${start}&limit=100`);
+    alle.push(...(r.summaries || []));
+    if ((r.summaries || []).length < 100) break;
+  }
+
   if (planNodig) {
     data.srPlan = new Date().toISOString();
-    const r = await haal(`/seasons/${encodeURIComponent(data.srSeason)}/schedules.json`);
     const nl = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Amsterdam', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false });
     let k = 0;
-    for (const s of r.schedules || []) {
+    for (const s of alle) {
       const ev = s.sport_event || s;
       if (!ev.start_time || ev.start_time_confirmed === false) continue;
       const [p, q] = (ev.competitors || []).map(c => vind(c.name || ''));
@@ -64,13 +70,6 @@ async function main() {
     console.log(`Programma: ${k} van ${zonderTijd.length} wedstrijden kregen een datum en tijd`);
     if (k) data.updated = new Date().toISOString();
     if (!zonder.length && !test) { fs.writeFileSync(BESTAND, JSON.stringify(data)); return; }
-  }
-
-  const alle = [];
-  for (let start = 0; start < 400; start += 100) {
-    const r = await haal(`/seasons/${encodeURIComponent(data.srSeason)}/summaries.json?start=${start}&limit=100`);
-    alle.push(...(r.summaries || []));
-    if ((r.summaries || []).length < 100) break;
   }
 
   if (test) {
