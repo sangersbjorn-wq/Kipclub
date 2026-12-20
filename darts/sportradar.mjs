@@ -28,7 +28,10 @@ async function main() {
   const gespeeld = data.matches.filter(m => m.sa != null && Math.max(m.sa, m.sb) > Math.min(m.sa, m.sb) && !m.live);
   const zonder = gespeeld.filter(m => m.xa?.t180 == null || m.xb?.t180 == null);
   const test = process.env.SR_TEST === 'true';
-  if (!zonder.length && !test) { console.log('Alle gespeelde wedstrijden hebben al tellers'); return; }
+  // Programma: komende wedstrijden met bekende spelers maar zonder datum, hoogstens eens per 2 uur opzoeken.
+  const zonderTijd = data.matches.filter(m => m.a && m.b && m.sa == null && !m.d);
+  const planNodig = zonderTijd.length && (!data.srPlan || Date.now() - Date.parse(data.srPlan) > 2 * 3600e3);
+  if (!zonder.length && !planNodig && !test) { console.log('Alle gespeelde wedstrijden hebben al tellers en het programma is compleet'); return; }
 
   if (!data.srSeason) {
     const s = await haal(`/competitions/${encodeURIComponent(WK)}/seasons.json`);
@@ -42,6 +45,26 @@ async function main() {
   for (const [id, p] of Object.entries(data.players)) { zoek[id] = id; zoek[slug(p.n)] = id; }
   const opAchternaam = n => { const a = slug(n).split('-').slice(1).join('-'); const k = Object.keys(data.players).filter(id => id.endsWith('-' + a)); return k.length === 1 ? k[0] : null; };
   const vind = n => zoek[slug(omdraaien(n))] || opAchternaam(omdraaien(n));
+
+  if (planNodig) {
+    data.srPlan = new Date().toISOString();
+    const r = await haal(`/seasons/${encodeURIComponent(data.srSeason)}/schedules.json`);
+    const nl = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Amsterdam', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false });
+    let k = 0;
+    for (const s of r.schedules || []) {
+      const ev = s.sport_event || s;
+      if (!ev.start_time || ev.start_time_confirmed === false) continue;
+      const [p, q] = (ev.competitors || []).map(c => vind(c.name || ''));
+      if (!p || !q) continue;
+      const m = zonderTijd.find(x => (x.a === p && x.b === q) || (x.a === q && x.b === p));
+      if (!m) continue;
+      const [d, t] = nl.format(new Date(ev.start_time)).split(' ');
+      m.d = d; m.t = t.slice(0, 5); k++;
+    }
+    console.log(`Programma: ${k} van ${zonderTijd.length} wedstrijden kregen een datum en tijd`);
+    if (k) data.updated = new Date().toISOString();
+    if (!zonder.length && !test) { fs.writeFileSync(BESTAND, JSON.stringify(data)); return; }
+  }
 
   const alle = [];
   for (let start = 0; start < 400; start += 100) {
