@@ -120,7 +120,7 @@ async function main() {
     const om = w.r === 1 ? m.a === b : r1[a] > r1[b];
     m.a = om ? b : a; m.b = om ? a : b;
     // Tijden uit de eerste ronde komen al per wedstrijd; mastercaller geeft het blok van het hele uur.
-    if (w.d && (!m.d || m.d !== w.d)) { m.d = w.d; m.t = w.t; }
+    if (w.d && (m.d !== w.d || (w.t && m.t !== w.t))) { m.d = w.d; m.t = w.t; }
     if (w.sc.length === 2) {
       const [sa, sb] = om ? [w.sc[1], w.sc[0]] : w.sc;
       const klaar = Math.max(sa, sb) >= (bo[w.r] + 1) / 2;

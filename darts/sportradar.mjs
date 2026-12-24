@@ -29,8 +29,10 @@ async function main() {
   const zonder = gespeeld.filter(m => m.xa?.t180 == null || m.xb?.t180 == null);
   const test = process.env.SR_TEST === 'true';
   // Programma: komende wedstrijden met bekende spelers maar zonder datum, hoogstens eens per 2 uur opzoeken.
-  const zonderTijd = data.matches.filter(m => m.a && m.b && m.sa == null && !m.d);
-  const planNodig = zonderTijd.length && (!data.srPlan || Date.now() - Date.parse(data.srPlan) > 2 * 3600e3);
+  // Ook al geplande wedstrijden opnieuw controleren, want het officiële schema kan tijden nog verschuiven.
+  const zonderTijd = data.matches.filter(m => m.a && m.b && m.sa == null);
+  const wachtUur = zonderTijd.some(m => !m.d) ? 2 : 4;
+  const planNodig = zonderTijd.length && (!data.srPlan || Date.now() - Date.parse(data.srPlan) > wachtUur * 3600e3);
   if (!zonder.length && !planNodig && !test) { console.log('Alle gespeelde wedstrijden hebben al tellers en het programma is compleet'); return; }
 
   if (!data.srSeason) {
@@ -65,9 +67,9 @@ async function main() {
       const m = zonderTijd.find(x => (x.a === p && x.b === q) || (x.a === q && x.b === p));
       if (!m) continue;
       const [d, t] = nl.format(new Date(ev.start_time)).split(' ');
-      m.d = d; m.t = t.slice(0, 5); k++;
+      if (m.d !== d || m.t !== t.slice(0, 5)) { m.d = d; m.t = t.slice(0, 5); k++; }
     }
-    console.log(`Programma: ${k} van ${zonderTijd.length} wedstrijden kregen een datum en tijd`);
+    console.log(`Programma: ${k} van ${zonderTijd.length} komende wedstrijden kregen een (nieuwe) datum of tijd`);
     if (k) data.updated = new Date().toISOString();
     if (!zonder.length && !test) { fs.writeFileSync(BESTAND, JSON.stringify(data)); return; }
   }
