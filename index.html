@@ -979,6 +979,9 @@ function viewCijfers(m, set, gek, data) {
   const g2 = el("div", "groep"); g2.append(el("div", "gk", "Aanwezigheid"));
   data.slice().sort((a, b) => b.aanw - a.aanw).forEach(r => { const b = el("div", "balk"); b.append(el("span", null, r.p)); const tr = el("div", "tr"); const bar = el("b", "gr"); bar.style.width = r.aanw + "%"; tr.append(bar); b.append(tr, el("span", "v", r.aanw + "%")); g2.append(b); });
   m.append(g2);
+  const g4 = el("div", "groep"), mk = Math.max(...data.map(r => r.n)); const k4 = el("div", "gk", "Aantal keer gekookt"); k4.append(el("i", null, gek.length + " keer in totaal")); g4.append(k4);
+  data.slice().sort((a, b) => (b.n - a.n) || a.p.localeCompare(b.p)).forEach(r => { const b = el("div", "balk"); b.append(el("span", null, r.p)); const tr = el("div", "tr"); const bar = el("b", "gr"); bar.style.width = (mk ? r.n / mk * 100 : 0) + "%"; tr.append(bar); b.append(tr, el("span", "v", String(r.n))); g4.append(b); });
+  m.append(g4);
   const voorbij = set.filter(e => e.d < vandaag);
   const afg = voorbij.filter(isCancel).length, ext = voorbij.filter(isExtern).length;
   const g3 = el("div", "groep"); g3.append(el("div", "gk", "Weetjes"));
@@ -1188,7 +1191,7 @@ $("#kip").onclick = e => {
 document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - laatsteLaad > 60000) laden(); });
 
 // Automatisch vernieuwen bij een nieuwe versie (BUILD ophogen bij elke update)
-const BUILD = "2026-12-14f";
+const BUILD = "2026-12-29a";
 (async () => {
   try {
     const r = await fetch("index.html?nocache=" + Date.now(), { cache: "no-store" });
