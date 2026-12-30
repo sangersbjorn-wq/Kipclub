@@ -65,7 +65,7 @@ nav.onder button[aria-current="page"]{color:var(--blauwmerk)}
 .gasten{display:grid;grid-template-columns:repeat(3,1fr);gap:20px 0;padding:22px 0 10px}
 .p{text-align:center}.p .f{width:62px;height:62px;border-radius:50%;background:var(--kop);margin:0 auto 7px;display:grid;place-items:center;font-size:22px;font-weight:800;color:var(--zacht);position:relative}
 .p .f .pil{position:absolute;top:-8px;right:-14px;padding:3px 8px;min-width:0}
-.p span{font-size:13px;font-weight:700}.p.af{opacity:.6}.p.af span::after{content:" · afwezig";font-weight:500}
+.p span{font-size:13px;font-weight:700}.p.af{opacity:.6}.p.af>span::after{content:" · afwezig";font-weight:500}
 .knop{display:block;width:100%;background:var(--groen);color:var(--opgroen);font-weight:800;border-radius:999px;padding:13px 18px;text-align:center;margin-top:12px}
 .knop.l{background:var(--kop);color:var(--tekst)}
 .cijfers{display:flex;gap:8px;margin-top:12px}.cijfers button{flex:1;background:var(--kop);border-radius:14px;padding:13px 0;font-weight:800;font-size:17px}
@@ -89,6 +89,8 @@ form.act.heel input[type=time]{display:none}
 form.act.heel .rij{grid-template-columns:1fr}
 #toast{position:absolute;left:50%;bottom:calc(76px + env(safe-area-inset-bottom,0px));transform:translate(-50%,12px);background:var(--tekst);color:var(--bg);font-weight:700;font-size:14px;padding:11px 18px;border-radius:14px;opacity:0;pointer-events:none;transition:.25s;max-width:88%;text-align:center}
 #toast.zie{opacity:1;transform:translate(-50%,0)}
+#toast.actie{display:flex;align-items:center;gap:6px;width:max-content;padding:4px 6px 4px 18px}#toast.actie.zie{pointer-events:auto}
+#toast button{min-height:44px;padding:0 12px;font-weight:800;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
 .voet{color:var(--zacht);font-size:12px;text-align:center;padding:6px 0 2px}
 @media (prefers-reduced-motion:reduce){#kip.wip{animation:none}#toast{transition:none}}
 
@@ -197,6 +199,18 @@ a.knop,a.rijkaart{text-decoration:none}
 .knop.rood{background:var(--rood-bg);color:var(--rood)}
 a.knop{color:var(--tekst)}
 .voet{padding:10px 16px}
+/* Startscherm: cijfer geven en afmelden zonder de avond te openen */
+.vraag{background:var(--kaart);border-radius:20px;padding:14px;margin-bottom:12px}
+.vraag .n{font-weight:800;font-size:16px}.vraag small{display:block;color:var(--zacht);font-weight:500;font-size:13px;margin-top:2px}
+.vraag.naast{display:flex;align-items:center;gap:12px}.vraag.naast .n{flex:1;min-width:0}
+.vraag.naast button{flex:none;min-height:44px;padding:0 16px;border-radius:999px;background:var(--kop);font-weight:800;font-size:14px}
+/* Direct reactie op je vinger */
+button,a{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.knop,.gevaar,.ik,.naar,.rond,.cijfers button,.namen button,.geluiden button,.link button,.inline button,.schakel button,.seg button,.vraag button,nav.onder button{transition:transform .12s ease-out,opacity .12s ease-out}
+:is(.knop,.gevaar,.ik,.naar,.rond,.cijfers button,.namen button,.geluiden button,.link button,.inline button,.schakel button,.seg button,.vraag button,nav.onder button):active:not(:disabled){transform:scale(.96);opacity:.8}
+button.w:active,button.rijkaart:active,a.rijkaart:active{background:var(--kop)}
+.sub button:active,.del:active{opacity:.55}
+@media (prefers-reduced-motion:reduce){:is(.knop,.gevaar,.ik,.naar,.rond,.cijfers button,.namen button,.geluiden button,.link button,.inline button,.schakel button,.seg button,.vraag button,nav.onder button):active:not(:disabled){transform:none}}
 </style>
 </head>
 <body>
@@ -357,7 +371,11 @@ let DATA = [], ACT = [], GERECHTEN = [], STEMMEN = [], PERS = PERSONEN.slice(), 
 let tab = "ed", sub = "komend", arch = "alles", stand = "kort", seizoen = HUIDIG, detail = null, scherm = null, kies = null, schuifBevestig = false, komendAantal = KOMEND_START;
 let toastT, spl, laatsteKok = -1;
 
-function toast(t) { const e = $("#toast"); e.textContent = t; e.classList.add("zie"); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove("zie"), 2800); }
+function toast(t, knopTekst, actie) {
+  const e = $("#toast"); e.textContent = t; e.classList.toggle("actie", !!actie);
+  if (actie) { const b = el("button", null, knopTekst); b.onclick = () => { e.classList.remove("zie"); actie(); }; e.append(b); }
+  e.classList.add("zie"); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove("zie"), actie ? 7000 : 2800);
+}
 function vraagLogin() { if (!IK) { toast("Log eerst in met je code"); scherm = "login"; render(); return false; } return true; }
 
 // ---- Gegevens afleiden ----
@@ -486,6 +504,7 @@ function verwerk(j) {
 function zetData(rijen) {
   DATA = rijen.sort((a, b) => a.d - b.d);
   PERS = PERSONEN.concat([...new Set(DATA.flatMap(r => r.aanw))].filter(p => !PERSONEN.includes(p)));
+  if (detail) { const n = DATA.find(x => iso(x.d) === iso(detail.d)); if (n) { n._bewerk = detail._bewerk; detail = n; } } // open avond meteen bijwerken
 }
 // Laatst bekende gegevens meteen tonen; laden() ververst ze daarna op de achtergrond
 try {
@@ -502,7 +521,7 @@ async function laden() {
     rijen = verwerk(j);
     try { localStorage.setItem(CACHE_KEY, JSON.stringify(j)); } catch (e) {}
   } catch (e) { fouten.push(foutTekst(e)); }
-  if (!rijen && DATA.length && uitCache) { KAN_WIJZIGEN = false; laadFout = "Geen verbinding: je ziet de laatst bekende gegevens."; render(); return; }
+  if (!rijen && DATA.length && uitCache) { KAN_WIJZIGEN = false; laadFout = "Geen verbinding: je ziet de laatst bekende gegevens."; renderRustig(); return; }
   if (!rijen) {
     KAN_WIJZIGEN = false;
     for (const url of CSV_URLS) {
@@ -525,7 +544,7 @@ async function laden() {
   zetData(rijen); uitCache = false;
   if (IK && !PERS.includes(IK)) IK = "";
   laatsteLaad = Date.now();
-  render();
+  renderRustig();
 }
 
 // ---- Stand ----
@@ -562,7 +581,7 @@ function maakNav() {
   [["ed", "Edities"], ["menu", "Menu"], ["act", "Activiteiten"], ["stand", "Stand"], ["meer", "Meer"]].forEach(([k, l]) => {
     const b = el("button"); b.innerHTML = IC[k] + "<span>" + l + "</span>";
     if (k === tab && !detail && !scherm) b.setAttribute("aria-current", "page");
-    b.onclick = () => { tab = k; detail = null; scherm = null; render(); };
+    b.onclick = () => { if (k === tab && !detail && !scherm) { $("#main").scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); return; } tab = k; detail = null; scherm = null; render(); };
     n.append(b);
   });
   const c = $("#ik"); c.textContent = IK || "Inloggen"; c.onclick = () => { scherm = "login"; render(); };
@@ -623,11 +642,53 @@ function groot(e) {
   const b = el("button", "knop", "Bekijk avond"); b.onclick = () => { detail = e; render(); }; c.append(b);
   return c;
 }
+// Laatste avond waar jij bij was en waarvoor je nog geen cijfer gaf
+let netGestemd = ""; // blijft staan tot je weggaat, zodat je een verkeerde tik kunt verbeteren
+function cijferVraag() {
+  if (!IK || !KAN_WIJZIGEN) return null;
+  const e = DATA.filter(x => x.d <= vandaag && dagenTot(x.d) >= -7 && isKok(x) && x.loc !== IK && x.aanw.includes(IK) && gerechtVan(iso(x.d))).pop();
+  if (!e) return null;
+  const k = iso(e.d); if (stemmenVan(e)[IK] && netGestemd !== k) return null;
+  const c = el("div", "vraag"), n = el("div", "n", "Hoe was het bij " + e.loc + "?");
+  n.append(el("small", null, gerechtVan(k).tekst + ", " + langD(e.d))); c.append(n, cijferKnoppen(e)); return c;
+}
+// Eerste avond waarvoor afmelden nog kan (de eerstvolgende is daar meestal al te dichtbij voor)
+function afmeldVraag() {
+  if (!IK || !KAN_WIJZIGEN) return null;
+  const e = DATA.find(x => dagenTot(x.d) >= DAGEN_VOORAF && isKok(x) && x.loc !== IK);
+  if (!e) return null;
+  const erbij = e.aanw.includes(IK), tot = new Date(e.d); tot.setDate(tot.getDate() - DAGEN_VOORAF);
+  const c = el("div", "vraag naast"), n = el("div", "n", kortD(e.d) + ": " + e.loc + " kookt");
+  n.append(el("small", null, (erbij ? "Afmelden" : "Je bent afgemeld. Wijzigen") + " kan t/m " + kortD(tot)));
+  const b = el("button", null, erbij ? "Ik ben er niet" : "Ik ben er toch"); b.onclick = () => zetAanwezig(e, erbij ? "afmelden" : "aanmelden", b);
+  c.append(n, b); return c;
+}
+function cijferKnoppen(e) {
+  const c = el("div", "cijfers"), mijn = stemmenVan(e)[IK];
+  [1, 2, 3, 4, 5].forEach(n => { const b = el("button", null, String(n)); b.setAttribute("aria-label", "Cijfer " + n); b.setAttribute("aria-pressed", String(mijn === n)); b.onclick = () => geefCijfer(e, n); c.append(b); });
+  return c;
+}
+// Het cijfer kleurt meteen; versturen gaat op volgorde en bij een fout komt het oude cijfer terug
+let stemRij = Promise.resolve(); const stemLaatst = {}, stemVast = {};
+function zetStem(k, naam, n) { STEMMEN = STEMMEN.filter(v => !(v.iso === k && v.naam === naam)); if (n) STEMMEN.push({ iso: k, naam, cijfer: n }); }
+function geefCijfer(e, n) {
+  const k = iso(e.d), naam = IK, code = CODE, s = k + naam, nr = (stemLaatst[s] || 0) + 1; stemLaatst[s] = nr;
+  if (!(s in stemVast)) stemVast[s] = stemmenVan(e)[naam] || 0;
+  netGestemd = k; zetStem(k, naam, n); render();
+  stemRij = stemRij.then(async () => {
+    if (stemLaatst[s] !== nr) return;
+    const j = await stuur({ actie: "stem", datum: k, cijfer: n, naam, code });
+    if (j) stemVast[s] = n;
+    if (stemLaatst[s] !== nr) return;
+    if (j) { STEMMEN = leesStemmen(j.stemmen); toast("Cijfer opgeslagen"); } else zetStem(k, naam, stemVast[s]);
+    delete stemVast[s]; renderRustig();
+  });
+}
 function viewEdities() {
   const m = $("#main");
   const v = volgende();
   let lijst = DATA.filter(e => sub === "komend" ? !isPast(e) : isPast(e));
-  if (sub === "komend") { if (v) m.append(groot(v)); lijst = lijst.filter(e => e !== v); }
+  if (sub === "komend") { if (v) m.append(groot(v)); const cv = cijferVraag(), av = afmeldVraag(); if (cv) m.append(cv); if (av) m.append(av); lijst = lijst.filter(e => e !== v); }
   if (sub === "archief") {
     const seg = el("div", "seg");
     [["alles", "Alles"], ["koken", "Gekookt"], ["cancel", "Cancel"], ["extern", "Extern"], ["act", "Activiteit"]].forEach(([k, l]) => {
@@ -671,7 +732,11 @@ function deelUrl(e) {
 }
 async function zetAanwezig(e, actie, knop) {
   const j = await stuur({ datum: iso(e.d), actie }, knop);
-  if (j) { e.aanw = j.aanwezigen; toast(actie === "afmelden" ? "Afgemeld voor " + kortD(e.d) : "Aangemeld voor " + kortD(e.d)); render(); }
+  if (j) {
+    const nu = DATA.find(x => iso(x.d) === iso(e.d)) || e; nu.aanw = e.aanw = j.aanwezigen;
+    toast((actie === "afmelden" ? "Afgemeld voor " : "Aangemeld voor ") + kortD(e.d), "Ongedaan maken", () => zetAanwezig(nu, actie === "afmelden" ? "aanmelden" : "afmelden"));
+    render();
+  }
 }
 function viewDetail() {
   const e = detail, m = $("#main"), k = iso(e.d);
@@ -715,13 +780,7 @@ function viewDetail() {
       if (IK && (IK === e.loc || IK === "Sjon")) { const b = el("button", "del", "Gerecht aanpassen"); b.style.marginTop = "10px"; b.onclick = () => { detail._bewerk = true; render(); }; m.append(b); }
       if (IK && IK !== e.loc) {
         m.append(el("div", "meta", "Jouw cijfer"));
-        const c = el("div", "cijfers");
-        [1, 2, 3, 4, 5].forEach(n => {
-          const b = el("button", null, String(n)); b.setAttribute("aria-pressed", String(st[IK] === n));
-          b.onclick = async () => { const j = await stuur({ actie: "stem", datum: k, cijfer: n }, b); if (j) { STEMMEN = leesStemmen(j.stemmen); toast("Cijfer opgeslagen"); render(); } };
-          c.append(b);
-        });
-        m.append(c);
+        m.append(cijferKnoppen(e));
       } else if (IK === e.loc) m.append(el("div", "slot", "Je kunt je eigen gerecht niet beoordelen."));
       else if (!IK) { const kn = el("button", "knop l", "Inloggen om te stemmen"); kn.onclick = () => { scherm = "login"; render(); }; m.append(kn); }
     }
@@ -732,34 +791,38 @@ function viewDetail() {
     const b = el("button", "knop l", "Zet in agenda"); b.onclick = () => downloadIcs(e); m.append(b);
   }
 }
-let menuSort = "cijfer", verlengBevestig = false, wisBevestig = "", cancelKeuze = "";
+let menuSort = "cijfer", verlengBevestig = false, wisBevestig = "";
 // Beheer van één avond (alleen Sjon): kok en aanwezigen aanpassen
-let beheerLijst = null;
+let beheerLijst = null, beheerKok = null;
 function beheerAvond(e) {
   const g = el("div", "groep beheer"); g.append(el("div", "gk", "Beheer"));
   const k = iso(e.d);
   g.append(el("div", "bl", "Wie kookt"));
   const kk = el("div", "namen");
   const huidig = isCancel(e) ? "Afgelast" : isExtern(e) ? "Extern" : e.loc;
+  const keuze = beheerKok && beheerKok.k === k ? beheerKok.p : huidig; // pas doorgevoerd na opslaan
   PERSONEN.concat(["Afgelast", "Extern"]).forEach(p => {
-    const b = el("button", null, p === "Afgelast" ? "Cancel" : p); b.setAttribute("aria-pressed", String(huidig === p));
-    b.onclick = async () => {
-      if (p === huidig) return;
-      if (p === "Afgelast" && isKok(e) && !isPast(e)) { cancelKeuze = cancelKeuze === k ? "" : k; render(); return; }
-      const j = await stuur({ actie: "beheer_kok", datum: k, kok: p }, b);
-      if (j) { toast(p === "Afgelast" ? "Avond op Cancel gezet" : p === "Extern" ? "Avond op Extern gezet" : p + " kookt nu"); detail = null; await laden(); }
-    };
+    const b = el("button", null, p === "Afgelast" ? "Cancel" : p); b.setAttribute("aria-pressed", String(keuze === p));
+    b.onclick = () => { beheerKok = p === huidig ? null : { k, p }; render(); };
     kk.append(b);
   });
   g.append(kk);
-  if (cancelKeuze === k) {
+  if (keuze === "Afgelast" && keuze !== huidig && isKok(e) && !isPast(e)) {
     const v = el("div", "cancelkeuze");
     v.append(el("div", "uitleg", "Schuiven de kookbeurten een week op? Dan kookt " + e.loc + " de volgende kookavond, en iedereen daarna ook een week later. Externe en afgelaste avonden blijven staan."));
     const op = el("button", "knop", "Cancel en kookbeurten opschuiven");
-    op.onclick = async () => { const j = await stuur({ actie: "schuif", datum: k }, op); if (j) { cancelKeuze = ""; detail = null; toast("Gecanceld, de kookbeurten zijn een week opgeschoven"); await laden(); } };
+    op.onclick = async () => { const j = await stuur({ actie: "schuif", datum: k }, op); if (j) { detail = null; toast("Gecanceld, de kookbeurten zijn een week opgeschoven"); await laden(); } };
     const alleen = el("button", "knop l", "Alleen deze avond cancelen");
-    alleen.onclick = async () => { const j = await stuur({ actie: "beheer_kok", datum: k, kok: "Afgelast" }, alleen); if (j) { cancelKeuze = ""; detail = null; toast("Avond op Cancel gezet"); await laden(); } };
+    alleen.onclick = async () => { const j = await stuur({ actie: "beheer_kok", datum: k, kok: "Afgelast" }, alleen); if (j) { detail = null; toast("Avond op Cancel gezet"); await laden(); } };
     v.append(op, alleen); g.append(v);
+  } else {
+    const anders = keuze !== huidig;
+    const kb = el("button", "knop", anders ? "Opslaan: " + (keuze === "Afgelast" ? "Cancel" : keuze === "Extern" ? "Extern" : keuze + " kookt") : "Kok opslaan"); kb.disabled = !anders; if (!anders) kb.style.opacity = ".4";
+    kb.onclick = async () => {
+      const j = await stuur({ actie: "beheer_kok", datum: k, kok: keuze }, kb);
+      if (j) { toast(keuze === "Afgelast" ? "Avond op Cancel gezet" : keuze === "Extern" ? "Avond op Extern gezet" : keuze + " kookt nu"); detail = null; await laden(); }
+    };
+    g.append(kb);
   }
   g.append(el("div", "bl", "Wie is erbij"));
   if (!beheerLijst || beheerLijst.k !== k) beheerLijst = { k, l: e.aanw.slice() };
@@ -868,7 +931,7 @@ function viewAct() {
       if (e < d) return toast("De einddatum ligt voor de begindatum");
       if (e === d && t && et && et < t) return toast("De eindtijd ligt voor de begintijd");
       const j = await stuur({ actie: "activiteit", datum: d, tijd: t, einddatum: e, eindtijd: et, heledag: heel ? "ja" : "", locatie: q("#a-l").value.trim(), tekst: x }, form.querySelector("button[type=submit]"));
-      if (j) { ACT = leesAct(j.activiteiten); toast("Activiteit aangemeld"); render(); }
+      if (j) { form.reset(); ACT = leesAct(j.activiteiten); toast("Activiteit aangemeld"); render(); }
     };
     f.append(form); m.append(f);
     m.append(el("div", "voet", "Een activiteit op een dinsdag staat ook bij die avond."));
@@ -1001,7 +1064,7 @@ function viewLogin() {
   w.append(el("h2", null, "Wie ben jij?"), el("div", "meta", "Kijken kan zonder code. Voor afmelden, cijfers en activiteiten heb je je code nodig."));
   const n = el("div", "namen"); PERS.forEach(p => { const b = el("button", null, p); b.setAttribute("aria-pressed", String(kies === p)); b.onclick = () => { kies = p; render(); }; n.append(b); }); w.append(n);
   if (kies) {
-    const i = el("input", "codeveld"); i.type = "password"; i.inputMode = "numeric"; i.maxLength = 8; i.placeholder = "Code"; i.setAttribute("aria-label", "Code van " + kies); w.append(i);
+    const i = el("input", "codeveld"); i.id = "logincode"; i.type = "password"; i.inputMode = "numeric"; i.maxLength = 8; i.placeholder = "Code"; i.setAttribute("aria-label", "Code van " + kies); w.append(i);
     const b = el("button", "knop", "Inloggen"); b.onclick = () => inloggen(kies, i.value, b); w.append(b);
     i.onkeydown = ev => { if (ev.key === "Enter") b.click(); };
     setTimeout(() => { try { i.focus(); } catch (e) {} }, 50);
@@ -1140,8 +1203,8 @@ function viewMeer() {
     // Code vervangen
     const s4 = el("form", "codevervang"); s4.innerHTML = '<div>Code vervangen<small>Voor als iemand zijn code kwijt is of hij is uitgelekt</small></div>';
     const rij = el("div", "inline");
-    const sel = el("select"); sel.setAttribute("aria-label", "Lid"); PERSONEN.forEach(p => { const o = el("option", null, p); o.value = p; sel.append(o); });
-    const inp = el("input"); inp.type = "text"; inp.inputMode = "numeric"; inp.maxLength = 4; inp.placeholder = "Nieuwe code"; inp.setAttribute("aria-label", "Nieuwe code"); inp.autocomplete = "off";
+    const sel = el("select"); sel.id = "codelid"; sel.setAttribute("aria-label", "Lid"); PERSONEN.forEach(p => { const o = el("option", null, p); o.value = p; sel.append(o); });
+    const inp = el("input"); inp.id = "nieuwecode"; inp.type = "text"; inp.inputMode = "numeric"; inp.maxLength = 4; inp.placeholder = "Nieuwe code"; inp.setAttribute("aria-label", "Nieuwe code"); inp.autocomplete = "off";
     const ob = el("button", null, "Opslaan"); ob.type = "submit";
     rij.append(sel, inp, ob); s4.append(rij);
     s4.onsubmit = async ev => {
@@ -1168,20 +1231,57 @@ function viewMeer() {
   o.append(el("div", "n", "Terug naar de oude versie"), el("span", "pijl", "›")); a.append(o);
   m.append(a);
 }
+// Elk scherm onthoudt zijn eigen scrollplek; ingevulde velden blijven staan zolang je op hetzelfde scherm bent
+const scrollPlek = {}; let vorigScherm = "";
+const schermSleutel = () => scherm ? "s:" + scherm + (kies || "") : detail ? "d:" + iso(detail.d) : "t:" + tab + (tab === "ed" ? sub : "");
 function render() {
-  const m = $("#main"); const st = m.scrollTop; m.textContent = "";
+  const m = $("#main"), nu = schermSleutel(), zelfde = nu === vorigScherm;
+  if (vorigScherm) scrollPlek[vorigScherm] = m.scrollTop;
+  const velden = zelfde ? [...m.querySelectorAll("input[id],select[id]")].map(x => [x.id, x.type === "checkbox" ? x.checked : x.value]) : [];
+  if (!zelfde) netGestemd = "";
+  if (!detail) { beheerLijst = null; beheerKok = null; wisBevestig = ""; }
+  m.textContent = ""; vorigScherm = nu;
+  tekenScherm(m);
+  velden.forEach(([id, w]) => { const x = document.getElementById(id); if (x) { if (x.type === "checkbox") x.checked = w; else x.value = w; } });
+  if (velden.length) ["a-e", "a-d", "a-h"].forEach(id => { const x = document.getElementById(id); if (x) x.dispatchEvent(new Event("change")); });
+  m.scrollTop = zelfde || nu[0] === "t" ? scrollPlek[nu] || 0 : 0;
+  werkGeschiedenisBij();
+}
+// Verversen op de achtergrond: niet hertekenen terwijl iemand in een veld bezig is
+function renderRustig() {
+  const a = document.activeElement;
+  if (a && $("#main").contains(a) && a.matches("input:not([readonly]),select")) return;
+  render();
+}
+// Terugknop of terugveeg van de telefoon sluit eerst het open scherm
+let histDiepte = 0;
+const diepte = () => (detail ? 1 : 0) + (scherm ? 1 : 0);
+function werkGeschiedenisBij() {
+  const n = diepte();
+  while (histDiepte < n) history.pushState({ kip: ++histDiepte }, "");
+  if (histDiepte > n) { const terug = n - histDiepte; histDiepte = n; history.go(terug); }
+}
+window.addEventListener("popstate", ev => {
+  const n = (ev.state && ev.state.kip) || 0;
+  if (n === histDiepte) return;
+  histDiepte = n;
+  while (diepte() > n) { if (scherm) { scherm = null; kies = null; } else { detail._bewerk = false; detail = null; } }
+  render();
+});
+if (history.state && history.state.kip) history.replaceState(null, "");
+document.addEventListener("touchstart", () => {}, { passive: true }); // nodig op iPhone voor :active
+function tekenScherm(m) {
   maakNav();
   if (!geladen) { maakSub(null); m.append(el("div", "voet", "Laden…")); return; }
   if (laadFout && !DATA.length) { maakSub(null); m.append(el("div", "voet", laadFout)); const b = el("button", "knop l", "Opnieuw proberen"); b.onclick = laden; m.append(b); return; }
   if (scherm === "login") { maakSub(null); viewLogin(); return; }
-  if (detail) { maakSub(null); viewDetail(); m.scrollTop = 0; return; }
+  if (detail) { maakSub(null); viewDetail(); return; }
   if (tab === "ed") { maakSub([["komend", "Komend"], ["archief", "Archief"], ["tools", "Tools"]], sub, k => sub = k); if (sub === "tools") viewTools(); else viewEdities(); }
   else if (tab === "menu") { maakSub(null); viewMenu(); }
   else if (tab === "act") { maakSub(null); viewAct(); }
   else if (tab === "stand") { maakSub(null); viewStand(); }
   else { maakSub(null); viewMeer(); }
   if (laadFout) m.append(el("div", "voet", laadFout));
-  m.scrollTop = st;
 }
 $("#kip").onclick = e => {
   const k = e.currentTarget; k.classList.remove("wip"); void k.offsetWidth; k.classList.add("wip");
@@ -1191,7 +1291,7 @@ $("#kip").onclick = e => {
 document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - laatsteLaad > 60000) laden(); });
 
 // Automatisch vernieuwen bij een nieuwe versie (BUILD ophogen bij elke update)
-const BUILD = "2026-12-29a";
+const BUILD = "2026-12-30a";
 (async () => {
   try {
     const r = await fetch("index.html?nocache=" + Date.now(), { cache: "no-store" });
