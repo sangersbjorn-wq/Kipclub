@@ -228,23 +228,31 @@
  "captains": {
   "Ger": {
    "1": "jeffrey-de-graaf",
-   "2": "jeffrey-de-graaf"
+   "2": "jeffrey-de-graaf",
+   "3": "cam-crabtree"
   },
   "Arie": {
    "1": "michael-smith",
-   "2": "rob-cross"
+   "2": "rob-cross",
+   "3": "rob-cross",
+   "4": "rob-cross"
   },
   "Wop": {
    "1": "michael-smith",
-   "2": "nathan-aspinall"
+   "2": "nathan-aspinall",
+   "3": "luke-littler"
   },
   "Jochem": {
    "1": "rob-cross",
-   "2": "mensur-suljovic"
+   "2": "mensur-suljovic",
+   "3": "rob-cross",
+   "4": "rob-cross"
   },
   "Sjon": {
    "1": "justin-hood",
-   "2": "niels-zonneveld"
+   "2": "niels-zonneveld",
+   "3": "niels-zonneveld",
+   "4": "martin-schindler"
   }
  },
  "captainFactor": {
